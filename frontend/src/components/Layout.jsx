@@ -13,7 +13,7 @@ export default function Layout() {
         </nav>
         <div className="usuario">
           <span>{usuario?.nombre} <small className="rol">{usuario?.rol}</small></span>
-          <button className="btn btn-sec" onClick={salir}>Cerrar sesión</button>
+          <button type="button" className="btn btn-sec" onClick={salir}>Cerrar sesión</button>
         </div>
       </header>
       <main className="contenido">

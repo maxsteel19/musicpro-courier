@@ -34,7 +34,7 @@ export default function Envios() {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { cargar() }, [pagina, filtro])
+  useEffect(() => { void cargar() }, [pagina, filtro])
 
   function buscar(e) {
     e.preventDefault()
@@ -48,7 +48,7 @@ export default function Envios() {
     try {
       await api(`/envios/${envio.id}/`, { method: 'DELETE' })
       setExito(`Envío ${envio.numero_envio} eliminado.`)
-      cargar()
+      await cargar()
     } catch (err) {
       setError(err.message) // 403 si no es administrador, 409 si ya fue pagado
     }
@@ -72,7 +72,7 @@ export default function Envios() {
           <option value="entregado">Entregado</option>
           <option value="cancelado">Cancelado</option>
         </select>
-        <button className="btn btn-sec">Filtrar</button>
+        <button type="submit" className="btn btn-sec">Filtrar</button>
       </form>
 
       <div className="tarjeta tabla-contenedor">
@@ -95,7 +95,7 @@ export default function Envios() {
                 <td>{envio.pagado ? '✅ Pagado' : '—'}</td>
                 <td className="nw"><div className="acciones">
                   <Link to={`/envios/${envio.id}/editar`}>Editar</Link>
-                  {esAdmin && <button className="enlace peligro" onClick={() => eliminar(envio)}>Eliminar</button>}
+                  {esAdmin && <button type="button" className="enlace peligro" onClick={() => eliminar(envio)}>Eliminar</button>}
                 </div></td>
               </tr>
             ))}
@@ -104,9 +104,9 @@ export default function Envios() {
       </div>
 
       <div className="paginacion">
-        <button className="btn btn-sec" disabled={!datos.previous} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
+        <button type="button" className="btn btn-sec" disabled={!datos.previous} onClick={() => setPagina(pagina - 1)}>← Anterior</button>
         <span>Página {pagina} de {Math.max(1, Math.ceil(datos.count / 10))}</span>
-        <button className="btn btn-sec" disabled={!datos.next} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
+        <button type="button" className="btn btn-sec" disabled={!datos.next} onClick={() => setPagina(pagina + 1)}>Siguiente →</button>
       </div>
     </section>
   )

@@ -64,10 +64,13 @@ export default function EnvioFormulario() {
       <label className={errores[nombre] ? 'con-error' : ''}>
         {etiqueta}
         {control}
-        {errores[nombre] && <span className="error-campo">{[].concat(errores[nombre]).join(' ')}</span>}
+        {errores[nombre] && <span className="error-campo">{[errores[nombre]].flat().join(' ')}</span>}
       </label>
     )
   }
+
+  let textoBoton = esEdicion ? 'Guardar cambios' : 'Crear envío'
+  if (guardando) textoBoton = 'Guardando…'
 
   const opciones = (lista, texto) => lista.map((o) => <option key={o.id} value={o.id}>{texto(o)}</option>)
 
@@ -105,7 +108,7 @@ export default function EnvioFormulario() {
             {campo('observaciones', 'Observaciones', <textarea name="observaciones" rows="3" value={form.observaciones} onChange={cambiar} />)}
           </div>
           <div className="ancho-completo derecha">
-            <button className="btn" disabled={guardando}>{guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Crear envío'}</button>
+            <button type="submit" className="btn" disabled={guardando}>{textoBoton}</button>
           </div>
         </form>
       )}

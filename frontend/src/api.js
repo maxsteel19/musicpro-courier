@@ -11,16 +11,38 @@ const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v0')
 
 const CLAVE_SESION = 'musicpro_sesion'
 
+const FORMATO_JWT = /^[\w-]+\.[\w-]+\.[\w-]+$/
+const ROLES = ['administrador', 'operador', 'sistema_externo']
+const texto = (valor) => (typeof valor === 'string' ? valor.slice(0, 150) : '')
+
+/**
+ * Deja solo los campos esperados de la sesión y comprueba su formato.
+ * Así nunca se guarda (ni se vuelve a leer) en sessionStorage un dato
+ * arbitrario: si algo no calza, la sesión se descarta.
+ */
+function sesionValida(datos) {
+  if (!datos || typeof datos !== 'object') return null
+  const { access, refresh, usuario } = datos
+  if (!FORMATO_JWT.test(access ?? '') || !FORMATO_JWT.test(refresh ?? '')) return null
+  if (!usuario || !Number.isInteger(usuario.id) || !ROLES.includes(usuario.rol)) return null
+  return {
+    access,
+    refresh,
+    usuario: { id: usuario.id, username: texto(usuario.username), nombre: texto(usuario.nombre), rol: usuario.rol },
+  }
+}
+
 export function leerSesion() {
   try {
-    return JSON.parse(sessionStorage.getItem(CLAVE_SESION))
+    return sesionValida(JSON.parse(sessionStorage.getItem(CLAVE_SESION)))
   } catch {
     return null
   }
 }
 
 function guardarSesion(sesion) {
-  if (sesion) sessionStorage.setItem(CLAVE_SESION, JSON.stringify(sesion))
+  const limpia = sesionValida(sesion)
+  if (limpia) sessionStorage.setItem(CLAVE_SESION, JSON.stringify(limpia))
   else sessionStorage.removeItem(CLAVE_SESION)
 }
 
@@ -55,7 +77,7 @@ async function leerJson(respuesta) {
   }
 }
 
-async function enviar(ruta, opciones = {}, token) {
+async function enviar(ruta, opciones, token) {
   const cabeceras = { Accept: 'application/json', ...(opciones.body ? { 'Content-Type': 'application/json' } : {}) }
   if (token) cabeceras.Authorization = `Bearer ${token}`
   try {
@@ -105,7 +127,9 @@ export async function iniciarSesion(username, password) {
     throw new ApiError(respuesta.status, mensaje, cuerpo?.errores || {}, cuerpo?.codigo)
   }
   guardarSesion(cuerpo)
-  return cuerpo
+  const sesion = leerSesion()
+  if (!sesion) throw new ApiError(500, 'El servidor entregó una sesión con un formato inesperado.')
+  return sesion
 }
 
 export async function cerrarSesion() {

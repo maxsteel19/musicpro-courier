@@ -52,7 +52,7 @@ export default function EnvioDetalle() {
         <div className="acciones">
           <Link className="btn btn-sec" to="/envios">Volver</Link>
           <Link className="btn" to={`/envios/${id}/editar`}>Editar</Link>
-          {usuario?.rol === 'administrador' && <button className="btn btn-peligro" onClick={eliminar}>Eliminar</button>}
+          {usuario?.rol === 'administrador' && <button type="button" className="btn btn-peligro" onClick={eliminar}>Eliminar</button>}
         </div>
       </div>
       <Alerta tipo="exito" alCerrar={() => setExito('')}>{exito}</Alerta>
@@ -79,9 +79,9 @@ export default function EnvioDetalle() {
           {fila('Entrega real', fecha(envio.fecha_entrega_real))}
           {fila('Observaciones', envio.observaciones)}
           <div className="acciones">
-            {envio.estado === 'pendiente' && <button className="btn btn-sec" onClick={() => cambiarEstado('en_ruta')}>Marcar en ruta</button>}
+            {envio.estado === 'pendiente' && <button type="button" className="btn btn-sec" onClick={() => cambiarEstado('en_ruta')}>Marcar en ruta</button>}
             {envio.estado !== 'entregado' && envio.estado !== 'cancelado' &&
-              <button className="btn" onClick={() => cambiarEstado('entregado')}>Marcar entregado</button>}
+              <button type="button" className="btn" onClick={() => cambiarEstado('entregado')}>Marcar entregado</button>}
           </div>
         </div>
       </div>
