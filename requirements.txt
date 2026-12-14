@@ -6,3 +6,10 @@ Faker>=30.0
 PyMySQL>=1.1
 # Necesario para la autenticación caching_sha2_password de MySQL 8.
 cryptography>=42.0
+# Evaluación 4: API REST con Django REST Framework y autenticación JWT.
+djangorestframework>=3.16
+djangorestframework-simplejwt>=5.5
+# Permite que la app React (otro puerto) llame a la API desde el navegador.
+django-cors-headers>=4.6
+# Cliente HTTP para consumir la API /api/v1/ del sistema del compañero.
+requests>=2.32

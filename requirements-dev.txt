@@ -1,3 +1,5 @@
 # Herramientas solo para desarrollo y pruebas (no se necesitan para usar el sistema).
 -r requirements.txt
 coverage>=7.6
+# Genera el Excel de documentación de las APIs (docs/generar_excel_apis.py).
+openpyxl>=3.1

@@ -6,6 +6,7 @@ variables de entorno o desde un archivo ``.env`` en la raíz del proyecto
 (ver ``.env.example``). Así no quedan escritos en el código ni en GitHub.
 """
 import base64
+from datetime import timedelta
 import hashlib
 import os
 from pathlib import Path
@@ -61,12 +62,19 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Evaluación 4: API RESTful
+    'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
+    'corsheaders',
     'courier',
+    'api',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # CORS debe ir antes de CommonMiddleware para responder las consultas "preflight".
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -232,3 +240,63 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Bootstrap usa "danger" en vez de "error" para los mensajes en rojo.
 MESSAGE_TAGS = {message_constants.ERROR: 'danger'}
+
+# ---------------------------------------------------------------------------
+# Evaluación 4: API RESTful con Django REST Framework + JWT
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK = {
+    # Toda la API se autentica con JWT Bearer (cabecera Authorization: Bearer <token>).
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    # Por defecto todo endpoint exige estar autenticado; las vistas agregan permisos por rol.
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',
+    ),
+    'DEFAULT_PARSER_CLASSES': (
+        'rest_framework.parsers.JSONParser',
+    ),
+    # Respuestas de error siempre en JSON y sin detalles técnicos (ver api/excepciones.py).
+    'EXCEPTION_HANDLER': 'api.excepciones.manejador_excepciones',
+    # Limita los intentos de login por IP para frenar ataques de fuerza bruta.
+    'DEFAULT_THROTTLE_RATES': {
+        'login': os.environ.get('API_LOGIN_RATE', '20/min'),
+    },
+}
+
+SIMPLE_JWT = {
+    # Token de acceso corto: si se filtra, sirve por poco tiempo.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.environ.get('JWT_ACCESS_MINUTOS', 15))),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=int(os.environ.get('JWT_REFRESH_HORAS', 8))),
+    # Cada renovación entrega un refresh nuevo y el anterior queda en la lista negra.
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    'ALGORITHM': 'HS256',
+    'SIGNING_KEY': os.environ.get('JWT_SIGNING_KEY') or SECRET_KEY,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+# Orígenes que pueden llamar a la API desde un navegador (la app React en Vite).
+CORS_ALLOWED_ORIGINS = [
+    origen.strip()
+    for origen in os.environ.get('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')
+    if origen.strip()
+]
+CORS_URLS_REGEX = r'^/api/.*$'
+
+# ---------------------------------------------------------------------------
+# Integración /api/v1/ con el sistema Tarjeta (BeatPay Virtual) del compañero.
+# El día de la prueba solo se cambia la IP en el archivo .env.
+# ---------------------------------------------------------------------------
+TARJETA_API_URL = os.environ.get('TARJETA_API_URL', '').rstrip('/')
+TARJETA_API_LOGIN_PATH = os.environ.get('TARJETA_API_LOGIN_PATH', '/api/v0/auth/login/')
+TARJETA_API_USUARIO = os.environ.get('TARJETA_API_USUARIO', '')
+TARJETA_API_CLAVE = os.environ.get('TARJETA_API_CLAVE', '')
+TARJETA_API_TIMEOUT = int(os.environ.get('TARJETA_API_TIMEOUT', 5))
+
+# Grupo de Django al que pertenecen los usuarios de servicio de otros sistemas.
+GRUPO_SISTEMAS_EXTERNOS = 'sistemas_externos'

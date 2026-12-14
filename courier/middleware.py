@@ -49,6 +49,9 @@ class ControlDeCuentaMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
+        # La API REST usa JWT y responde JSON: no se redirige a páginas HTML.
+        if request.path.startswith('/api/'):
+            return None
         user = getattr(request, 'user', None)
         if user is None or not user.is_authenticated:
             return None
