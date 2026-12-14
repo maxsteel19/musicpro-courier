@@ -41,18 +41,19 @@ class FormularioPagoTarjeta(EstiloBootstrapMixin, forms.Form):
             estado__in=['en_curso', 'finalizado']).order_by('-fecha_salida')
 
 
-def ip_local():
-    """IP de este equipo en la red local (la que se le entrega al compañero).
+def ips_locales():
+    """IPs de este equipo en la red (la que corresponda se entrega al compañero).
 
-    Conectar un socket UDP no envía paquetes: solo pide al sistema qué
-    interfaz usaría para salir a la red.
+    Se piden al sistema operativo las direcciones IPv4 asociadas al nombre del
+    equipo y se descartan las de loopback (127.x). En Windows suelen aparecer
+    también adaptadores virtuales; la correcta es la de la red compartida
+    (confírmela con ``ipconfig``).
     """
     try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(('10.255.255.255', 1))
-            return s.getsockname()[0]
+        direcciones = socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
     except OSError:
-        return '127.0.0.1'
+        return []
+    return sorted({info[4][0] for info in direcciones if not info[4][0].startswith('127.')})
 
 
 @administrador_requerido
@@ -100,6 +101,6 @@ def integracion_tarjeta(request):
         'pagos_recibidos': PagoServicio.objects.select_related('envio', 'registrado_por')[:15],
         'cobros_pendientes': pendientes.count(),
         'total_pendiente': pendientes.aggregate(total=Sum('costo'))['total'] or 0,
-        'ip_local': ip_local(),
+        'ips_locales': ips_locales(),
         'puerto': request.get_port(),
     })

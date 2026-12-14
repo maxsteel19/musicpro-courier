@@ -14,6 +14,19 @@ COURIER_BACK = 'Music Pro Courier (Transporte) — Backend Django'
 COURIER_FRONT = 'Music Pro Courier — Frontend React'
 TARJETA = 'BeatPay Virtual (Tarjeta) — Backend Django'
 
+# Textos que se repiten en varias filas.
+SIN_TOKEN = 'Sin token (credenciales)'
+OK_200_401 = '200 OK / 401'
+JWT = 'JWT Bearer'
+OK_200 = '200 OK'
+URL_ENVIO_301 = '/api/v0/envios/301/'
+SIN_BODY = 'Sin body'
+POST_LOGIN_V0 = 'POST /api/v0/auth/login/'
+GET_ENVIOS_V0 = 'GET /api/v0/envios/'
+GET_COBROS_V1 = 'GET /api/v1/cobros-pendientes/'
+POST_PAGOS_V1 = 'POST /api/v1/pagos-servicio/'
+HERRAMIENTA_IA = 'Claude Code'
+
 ROJO = PatternFill('solid', fgColor='C8102E')
 GRIS = PatternFill('solid', fgColor='F2F2F2')
 VERDE = PatternFill('solid', fgColor='E2F0D9')
@@ -62,36 +75,36 @@ def main():
     # ------------------------------------------------------------------ v0
     v0 = [
         (1, 'POST', '/api/v0/auth/login/', 'Iniciar sesión y recibir JWT',
-         '{"username":"operador","password":"••••"}', 'Sin token (credenciales)',
+         '{"username":"operador","password":"••••"}', SIN_TOKEN,
          '{"access":"<jwt>","refresh":"<refresh>","usuario":{"id":2,"username":"operador","nombre":"operador","email":"op@musicpro.cl","rol":"operador"}}',
-         '200 OK / 401', 'Valida con el formulario de login de Django (bloqueo tras 5 intentos) y registra en auditoría. React guarda los tokens.'),
+         OK_200_401, 'Valida con el formulario de login de Django (bloqueo tras 5 intentos) y registra en auditoría. React guarda los tokens.'),
         (2, 'GET', '/api/v0/envios/?page=1&q=&estado=', 'Listar envíos (paginado y con filtros)', 'Sin body. Filtros: q, estado, prioridad, pagado',
-         'JWT Bearer', '{"count":300,"next":"…?page=2","previous":null,"results":[{"id":300,"numero_envio":"ENV-2026-0300","sucursal_origen_nombre":"Music Pro - Sede Principal","sucursal_destino_nombre":"Music Pro - Franquicia Temuco","estado":"entregado","estado_display":"Entregado","costo":15340,"pagado":false,…}]}',
-         '200 OK', 'Envio.objects.select_related(...).filter(...) con Django ORM; React muestra la tabla.'),
-        (3, 'GET', '/api/v0/envios/300/', 'Consultar un envío por ID', 'ID de ruta: 300', 'JWT Bearer',
+         JWT, '{"count":300,"next":"…?page=2","previous":null,"results":[{"id":300,"numero_envio":"ENV-2026-0300","sucursal_origen_nombre":"Music Pro - Sede Principal","sucursal_destino_nombre":"Music Pro - Franquicia Temuco","estado":"entregado","estado_display":"Entregado","costo":15340,"pagado":false,…}]}',
+         OK_200, 'Envio.objects.select_related(...).filter(...) con Django ORM; React muestra la tabla.'),
+        (3, 'GET', '/api/v0/envios/300/', 'Consultar un envío por ID', 'ID de ruta: 300', JWT,
          '{"id":300,"numero_envio":"ENV-2026-0300","paquete":12,"paquete_descripcion":"Teclado Yamaha PSR-SX900","viaje_codigo":"VJ-0640","estado":"entregado","progreso":100,"costo":15340,"pagado":false,"creado_por":null}',
          '200 OK / 404', 'Detalle del envío en React.'),
         (4, 'POST', '/api/v0/envios/', 'Crear envío',
-         '{"numero_envio":"ENV-REACT-001","sucursal_origen":1,"sucursal_destino":2,"paquete":5,"prioridad":"alta"}', 'JWT Bearer',
+         '{"numero_envio":"ENV-REACT-001","sucursal_origen":1,"sucursal_destino":2,"paquete":5,"prioridad":"alta"}', JWT,
          '{"id":301,"numero_envio":"ENV-REACT-001","estado":"pendiente","prioridad":"alta","costo":10190,"pagado":false,"creado_por":"operador",…}',
          '201 Created / 400', 'Valida (origen ≠ destino, fechas, sucursal activa, número único) y calcula la tarifa si no se envía costo.'),
-        (5, 'PUT', '/api/v0/envios/301/', 'Actualizar todos los campos editables',
+        (5, 'PUT', URL_ENVIO_301, 'Actualizar todos los campos editables',
          '{"numero_envio":"ENV-REACT-001","sucursal_origen":1,"sucursal_destino":2,"paquete":5,"prioridad":"alta","observaciones":"Instrumento frágil"}',
-         'JWT Bearer', '{"id":301,…,"observaciones":"Instrumento frágil"}', '200 OK / 400', 'Formulario de edición completo en React.'),
-        (6, 'PATCH', '/api/v0/envios/301/', 'Modificar solo algunos campos', '{"estado":"entregado"}', 'JWT Bearer',
+         JWT, '{"id":301,…,"observaciones":"Instrumento frágil"}', '200 OK / 400', 'Formulario de edición completo en React.'),
+        (6, 'PATCH', URL_ENVIO_301, 'Modificar solo algunos campos', '{"estado":"entregado"}', JWT,
          '{"id":301,"estado":"entregado","estado_display":"Entregado","progreso":100,"fecha_entrega_real":"2026-12-14T00:40:12-03:00",…}',
-         '200 OK', 'Botón "Marcar entregado": fija progreso 100 % y fecha de entrega.'),
-        (7, 'DELETE', '/api/v0/envios/301/', 'Eliminar envío', 'ID de ruta: 301', 'JWT Bearer (administrador)', 'Sin cuerpo',
+         OK_200, 'Botón "Marcar entregado": fija progreso 100 % y fecha de entrega.'),
+        (7, 'DELETE', URL_ENVIO_301, 'Eliminar envío', 'ID de ruta: 301', 'JWT Bearer (administrador)', 'Sin cuerpo',
          '204 No Content / 403 / 409', 'Solo administradores (403 para operadores). Un envío ya pagado por Tarjeta no se elimina (409).'),
-        (8, 'GET', '/api/v0/auth/me/', 'Identificar usuario autenticado', 'Sin body', 'JWT Bearer',
-         '{"id":2,"username":"operador","nombre":"operador","email":"op@musicpro.cl","rol":"operador"}', '200 OK', 'Muestra usuario y rol en la barra superior.'),
+        (8, 'GET', '/api/v0/auth/me/', 'Identificar usuario autenticado', SIN_BODY, JWT,
+         '{"id":2,"username":"operador","nombre":"operador","email":"op@musicpro.cl","rol":"operador"}', OK_200, 'Muestra usuario y rol en la barra superior.'),
         (9, 'POST', '/api/v0/auth/refresh/', 'Renovar el access token', '{"refresh":"<refresh>"}', 'Refresh token',
-         '{"access":"<jwt nuevo>","refresh":"<refresh nuevo>"}', '200 OK / 401', 'React lo usa automáticamente al recibir 401; el refresh anterior queda en lista negra.'),
-        (10, 'POST', '/api/v0/auth/logout/', 'Cerrar sesión', '{"refresh":"<refresh>"}', 'JWT Bearer', 'Sin cuerpo', '204 No Content',
+         '{"access":"<jwt nuevo>","refresh":"<refresh nuevo>"}', OK_200_401, 'React lo usa automáticamente al recibir 401; el refresh anterior queda en lista negra.'),
+        (10, 'POST', '/api/v0/auth/logout/', 'Cerrar sesión', '{"refresh":"<refresh>"}', JWT, 'Sin cuerpo', '204 No Content',
          'Invalida el refresh token en el servidor.'),
-        (11, 'GET', '/api/v0/catalogos/', 'Opciones del formulario', 'Sin body', 'JWT Bearer',
+        (11, 'GET', '/api/v0/catalogos/', 'Opciones del formulario', SIN_BODY, JWT,
          '{"sucursales":[{"id":1,"nombre":"Music Pro - Sede Principal","ciudad":"Santiago","activa":true}],"paquetes":[…],"viajes":[…],"estados":[{"valor":"pendiente","texto":"Pendiente"}],"prioridades":[…]}',
-         '200 OK', 'Llena los selectores del formulario de envíos.'),
+         OK_200, 'Llena los selectores del formulario de envíos.'),
     ]
     hoja(libro, 'API v0 - CRUD', 'API interna: el frontend React consume el CRUD de envíos del backend Django.',
          COLUMNAS_API, ANCHOS_API,
@@ -99,11 +112,11 @@ def main():
          primera=True)
 
     pruebas_v0 = [
-        ('P01', 'Inicio de sesión válido', 'POST /api/v0/auth/login/', 'Credenciales válidas', '200', 'Recibe access y refresh; entra al listado', 'OK', '02_listado_envios.png · test_login_valido_entrega_tokens_y_usuario'),
-        ('P02', 'Credenciales incorrectas', 'POST /api/v0/auth/login/', 'Clave errónea', '401', 'Mensaje de credenciales incorrectas', 'OK', '01_login_401_credenciales.png · test_credenciales_incorrectas_responden_401'),
-        ('P03', 'Token ausente', 'GET /api/v0/envios/', 'Sin cabecera Authorization', '401', 'API deniega acceso', 'OK', 'test_sin_token_responde_401'),
-        ('P04', 'Token expirado', 'GET /api/v0/envios/', 'Access y refresh inválidos', '401', 'React informa "Su sesión expiró" y vuelve al login', 'OK', '07_sesion_expirada_401.png · test_token_expirado_responde_401_token_invalido'),
-        ('P05', 'Listado de envíos', 'GET /api/v0/envios/', 'JWT válido', '200', 'React muestra los 300 envíos paginados', 'OK', '02_listado_envios.png · test_listar_envios'),
+        ('P01', 'Inicio de sesión válido', POST_LOGIN_V0, 'Credenciales válidas', '200', 'Recibe access y refresh; entra al listado', 'OK', '02_listado_envios.png · test_login_valido_entrega_tokens_y_usuario'),
+        ('P02', 'Credenciales incorrectas', POST_LOGIN_V0, 'Clave errónea', '401', 'Mensaje de credenciales incorrectas', 'OK', '01_login_401_credenciales.png · test_credenciales_incorrectas_responden_401'),
+        ('P03', 'Token ausente', GET_ENVIOS_V0, 'Sin cabecera Authorization', '401', 'API deniega acceso', 'OK', 'test_sin_token_responde_401'),
+        ('P04', 'Token expirado', GET_ENVIOS_V0, 'Access y refresh inválidos', '401', 'React informa "Su sesión expiró" y vuelve al login', 'OK', '07_sesion_expirada_401.png · test_token_expirado_responde_401_token_invalido'),
+        ('P05', 'Listado de envíos', GET_ENVIOS_V0, 'JWT válido', '200', 'React muestra los 300 envíos paginados', 'OK', '02_listado_envios.png · test_listar_envios'),
         ('P06', 'Envío inexistente', 'GET /api/v0/envios/999999/', 'ID inexistente', '404', 'Mensaje "El envío solicitado no existe"', 'OK', '09_envio_inexistente_404.png · test_envio_inexistente_404'),
         ('P07', 'Creación correcta', 'POST /api/v0/envios/', 'Datos válidos', '201', 'Se abre el detalle del nuevo envío', 'OK', '05_envio_creado_201.png · test_crear_envio_calcula_costo_y_registra_creador'),
         ('P08', 'Validación de creación', 'POST /api/v0/envios/', 'Campos vacíos, número duplicado, progreso > 100', '400', 'Errores bajo cada campo', 'OK', '04_validacion_400.png · test_crear_con_datos_invalidos_400'),
@@ -111,7 +124,7 @@ def main():
         ('P10', 'Actualización parcial', 'PATCH /api/v0/envios/{id}/', 'Solo estado', '200', 'Estado "Entregado" y progreso 100 %', 'OK', '06_envio_actualizado_put_patch.png · test_actualizar_parcial_patch'),
         ('P11', 'Eliminación', 'DELETE /api/v0/envios/{id}/', 'Administrador', '204', 'El envío desaparece del listado', 'OK', '08_envio_eliminado_204.png · test_administrador_elimina_204'),
         ('P12', 'Acceso no autorizado', 'DELETE /api/v0/envios/{id}/', 'JWT de operador', '403', 'Operación bloqueada (el botón no se muestra)', 'OK', 'test_operador_no_puede_eliminar_403'),
-        ('P13', 'Bloqueo por intentos', 'POST /api/v0/auth/login/', '5 claves incorrectas', '401', 'Mensaje de cuenta bloqueada', 'OK', 'test_bloqueo_tras_intentos_fallidos'),
+        ('P13', 'Bloqueo por intentos', POST_LOGIN_V0, '5 claves incorrectas', '401', 'Mensaje de cuenta bloqueada', 'OK', 'test_bloqueo_tras_intentos_fallidos'),
     ]
     hoja(libro, 'Pruebas v0', 'Resultados reales: pruebas automáticas (python manage.py test api) y capturas en docs/evidencias/.',
          ['ID', 'Caso de prueba', 'Método y endpoint', 'Entrada / condición', 'HTTP esperado', 'Resultado en interfaz', 'Estado real', 'Evidencia'],
@@ -119,20 +132,20 @@ def main():
 
     # ------------------------------------------------------------------ v1 proveedor
     prov = [
-        (1, 'POST', '/api/v1/auth/token/', 'Obtener JWT del usuario de servicio', '{"username":"tarjeta_beatpay","password":"••••"}', 'Sin token (credenciales)',
-         '{"access":"<jwt>","refresh":"<refresh>","usuario":{"username":"tarjeta_beatpay","rol":"sistema_externo"}}', '200 OK / 401',
+        (1, 'POST', '/api/v1/auth/token/', 'Obtener JWT del usuario de servicio', '{"username":"tarjeta_beatpay","password":"••••"}', SIN_TOKEN,
+         '{"access":"<jwt>","refresh":"<refresh>","usuario":{"username":"tarjeta_beatpay","rol":"sistema_externo"}}', OK_200_401,
          'Usuario creado con: python manage.py crear_usuario_integracion tarjeta_beatpay (grupo sistemas_externos).'),
-        (2, 'GET', '/api/v1/cobros-pendientes/', 'Entregar los envíos entregados que Tarjeta debe pagar', 'Opcional: ?desde=AAAA-MM-DD', 'JWT Bearer',
+        (2, 'GET', '/api/v1/cobros-pendientes/', 'Entregar los envíos entregados que Tarjeta debe pagar', 'Opcional: ?desde=AAAA-MM-DD', JWT,
          '{"cantidad":170,"total":4810100,"moneda":"CLP","cobros":[{"envio_id":99,"numero_envio":"ENV-2026-0099","descripcion":"Violín Stentor Student II","origen":"Music Pro - Sede Principal","destino":"Music Pro - Sucursal La Serena","prioridad":"baja","fecha_entrega_real":"2025-10-20T15:17:36-03:00","monto":44200,"moneda":"CLP"}]}',
-         '200 OK', 'Consulta ORM: Envio entregado, sin PagoServicio y con costo > 0.'),
+         OK_200, 'Consulta ORM: Envio entregado, sin PagoServicio y con costo > 0.'),
         (3, 'POST', '/api/v1/pagos-servicio/', 'Registrar el pago de un envío hecho en Tarjeta',
-         '{"envio_id":99,"monto":44200,"id_transferencia":"45","cuenta_origen":"8"}', 'JWT Bearer',
+         '{"envio_id":99,"monto":44200,"id_transferencia":"45","cuenta_origen":"8"}', JWT,
          '{"pago_id":1,"envio_id":99,"numero_envio":"ENV-2026-0099","monto":44200,"id_transferencia":"45","cuenta_origen":"8","estado_pago":"pagado","fecha":"2026-12-14T00:42:36-03:00"}',
          '201 Created / 400 / 404 / 409', 'Crea PagoServicio. Valida monto = costo, envío entregado, sin pago previo e ID de transferencia único. Se ve en la pantalla "Integración Tarjeta".'),
-        (4, 'GET', '/api/v1/envios/99/seguimiento/', 'Entregar el seguimiento de un envío', 'ID de ruta: 99', 'JWT Bearer',
+        (4, 'GET', '/api/v1/envios/99/seguimiento/', 'Entregar el seguimiento de un envío', 'ID de ruta: 99', JWT,
          '{"envio_id":99,"numero_envio":"ENV-2026-0099","estado":"entregado","progreso":100,"origen":"Music Pro - Sede Principal","destino":"Music Pro - Sucursal La Serena","viaje":{"codigo":"VJ-0152","estado":"finalizado","vehiculo":"PWRF-77","conductor":"Celeste Gómez Olivares"},"incidencias":[],"costo":44200,"pagado":true,"id_transferencia":"45"}',
          '200 OK / 404', 'Une envío, viaje, vehículo, conductor, incidencias y pago con el ORM.'),
-        (5, 'GET', '/api/v1/tarifas/?peso=5&prioridad=alta', 'Consultar el costo estimado de un envío', 'peso (kg) y prioridad (baja|media|alta|urgente)', 'JWT Bearer',
+        (5, 'GET', '/api/v1/tarifas/?peso=5&prioridad=alta', 'Consultar el costo estimado de un envío', 'peso (kg) y prioridad (baja|media|alta|urgente)', JWT,
          '{"peso_kg":5.0,"prioridad":"alta","tarifa_base":4990,"valor_por_kg":700,"recargo_porcentaje":20,"total":10190,"moneda":"CLP"}',
          '200 OK / 400', 'Misma fórmula con la que se calcula Envio.costo (courier/tarifas.py).'),
     ]
@@ -144,17 +157,17 @@ def main():
     # ------------------------------------------------------------------ v1 cliente
     cli = [
         (1, 'POST', '/api/v0/auth/login/ (de Tarjeta)', 'Obtener JWT en BeatPay con el usuario de servicio de Courier',
-         '{"username":"<TARJETA_API_USUARIO>","password":"<TARJETA_API_CLAVE>"}', 'Sin token (credenciales)', '{"access":"<jwt>","refresh":"<refresh>","usuario":{…}}', '200 OK',
+         '{"username":"<TARJETA_API_USUARIO>","password":"<TARJETA_API_CLAVE>"}', SIN_TOKEN, '{"access":"<jwt>","refresh":"<refresh>","usuario":{…}}', OK_200,
          'ClienteTarjeta guarda el token en caché 10 min y lo renueva si Tarjeta responde 401.'),
-        (2, 'GET', '/api/v1/cuentas/propia/', 'Consultar la cuenta de Music Pro Courier en BeatPay', 'Sin body', 'JWT Bearer',
-         '{"id":3,"titular":"Music Pro Courier","estado":"Activa","tipo":"Cuenta de ahorro","numero_cuenta":3}', '200 OK',
+        (2, 'GET', '/api/v1/cuentas/propia/', 'Consultar la cuenta de Music Pro Courier en BeatPay', SIN_BODY, JWT,
+         '{"id":3,"titular":"Music Pro Courier","estado":"Activa","tipo":"Cuenta de ahorro","numero_cuenta":3}', OK_200,
          'Pantalla "Integración Tarjeta": muestra la cuenta y usa su id como cuenta_origen al pagar.'),
-        (3, 'GET', '/api/v1/cuentas/propia/saldo/', 'Consultar el saldo disponible', 'Sin body', 'JWT Bearer',
-         '{"id":3,"saldo_disponible":250000,"moneda":"CLP","estado":"Activa"}', '200 OK',
+        (3, 'GET', '/api/v1/cuentas/propia/saldo/', 'Consultar el saldo disponible', SIN_BODY, JWT,
+         '{"id":3,"saldo_disponible":250000,"moneda":"CLP","estado":"Activa"}', OK_200,
          'Muestra el saldo y, antes de pagar, bloquea la transferencia si el saldo no alcanza.'),
         (4, 'POST', '/api/v1/transferencias/', 'Pagar a otra cuenta (p. ej. transportista externo por un viaje)',
          '{"cuenta_origen":3,"cuenta_destino":7,"monto":35000,"descripcion":"Pago a transportista externo por viaje Santiago - Temuco","identificador_externo":"MPC-20261214004413-B7EA1B"}',
-         'JWT Bearer', '{"id":101,"estado":"Completado","monto":35000,"identificador_externo":"MPC-20261214004413-B7EA1B"}', '201 Created',
+         JWT, '{"id":101,"estado":"Completado","monto":35000,"identificador_externo":"MPC-20261214004413-B7EA1B"}', '201 Created',
          'Guarda TransferenciaTarjeta (completada / rechazada / error) asociada al viaje y la muestra en la pantalla.'),
     ]
     hoja(libro, 'API v1 - Cliente', 'Servicios de Tarjeta que Music Pro Courier CONSUME desde su Django con requests (mínimo 3).',
@@ -163,12 +176,12 @@ def main():
           for n, m, e, p, j, a, r, c, f in cli])
 
     pruebas_v1 = [
-        ('I01', 'Proveedor', 'Sin token', 'GET /api/v1/cobros-pendientes/', '401', 'Rechaza la solicitud', 'OK', 'test_sin_token_401'),
-        ('I02', 'Proveedor', 'Usuario interno usa v1', 'GET /api/v1/cobros-pendientes/', '403', 'Solo sistemas externos', 'OK', 'test_operador_interno_no_usa_api_de_integracion_403'),
-        ('I03', 'Proveedor', 'Cobros pendientes', 'GET /api/v1/cobros-pendientes/', '200', 'Lista con monto y total', 'OK', 'test_cobros_pendientes_lista_entregados_sin_pago'),
-        ('I04', 'Proveedor', 'Pago válido', 'POST /api/v1/pagos-servicio/', '201', 'Envío queda pagado y sale de cobros', 'OK', 'test_registrar_pago · 10_integracion_tarjeta_v1.png'),
-        ('I05', 'Proveedor', 'Pago duplicado', 'POST /api/v1/pagos-servicio/', '409 / 400', 'No se paga dos veces', 'OK', 'test_pago_duplicado_409'),
-        ('I06', 'Proveedor', 'Monto incorrecto', 'POST /api/v1/pagos-servicio/', '400', 'Indica el monto exacto', 'OK', 'test_pago_con_monto_distinto_400'),
+        ('I01', 'Proveedor', 'Sin token', GET_COBROS_V1, '401', 'Rechaza la solicitud', 'OK', 'test_sin_token_401'),
+        ('I02', 'Proveedor', 'Usuario interno usa v1', GET_COBROS_V1, '403', 'Solo sistemas externos', 'OK', 'test_operador_interno_no_usa_api_de_integracion_403'),
+        ('I03', 'Proveedor', 'Cobros pendientes', GET_COBROS_V1, '200', 'Lista con monto y total', 'OK', 'test_cobros_pendientes_lista_entregados_sin_pago'),
+        ('I04', 'Proveedor', 'Pago válido', POST_PAGOS_V1, '201', 'Envío queda pagado y sale de cobros', 'OK', 'test_registrar_pago · 10_integracion_tarjeta_v1.png'),
+        ('I05', 'Proveedor', 'Pago duplicado', POST_PAGOS_V1, '409 / 400', 'No se paga dos veces', 'OK', 'test_pago_duplicado_409'),
+        ('I06', 'Proveedor', 'Monto incorrecto', POST_PAGOS_V1, '400', 'Indica el monto exacto', 'OK', 'test_pago_con_monto_distinto_400'),
         ('I07', 'Proveedor', 'Seguimiento', 'GET /api/v1/envios/{id}/seguimiento/', '200 / 404', 'Estado, viaje e incidencias', 'OK', 'test_seguimiento'),
         ('I08', 'Proveedor', 'Tarifa', 'GET /api/v1/tarifas/', '200 / 400', 'Costo estimado', 'OK', 'test_tarifas'),
         ('I09', 'Cliente', 'Pago desde BeatPay', 'GET cuenta + GET saldo + POST transferencias', '201', 'Transferencia completada con ID de Tarjeta', 'OK (simulador)', 'test_pago_exitoso_usa_los_tres_servicios · 10_integracion_tarjeta_v1.png'),
@@ -197,25 +210,25 @@ def main():
 
     hoja(libro, 'Uso de IA', 'Registro del uso de inteligencia artificial como apoyo al desarrollo.',
          ['N.º', 'Tarea', 'Herramienta', 'Recomendación obtenida', 'Decisión / cómo se verificó'], [5, 34, 16, 60, 60], [
-             (1, 'Análisis de la pauta y del repositorio del compañero', 'Claude Code',
+             (1, 'Análisis de la pauta y del repositorio del compañero', HERRAMIENTA_IA,
               'Resumen de requisitos (v0, v1, React, Excel) y revisión de los servicios v1 publicados por BeatPay.',
               'Se definió el contrato: Courier consume cuenta, saldo y transferencias; publica cobros, pagos, seguimiento y tarifas.'),
-             (2, 'Configuración de DRF + JWT', 'Claude Code',
+             (2, 'Configuración de DRF + JWT', HERRAMIENTA_IA,
               'Usar simplejwt con access corto (15 min), refresh con rotación y lista negra, JSON por defecto y manejador de errores sin detalles técnicos.',
               'Aceptada. Verificado con pruebas de token expirado, refresh rotado y logout.'),
-             (3, 'Seguridad del login de la API', 'Claude Code',
+             (3, 'Seguridad del login de la API', HERRAMIENTA_IA,
               'Reutilizar el formulario de login web para heredar el bloqueo por intentos fallidos y la auditoría; responder 401 en credenciales malas; limitar intentos por IP.',
               'Aceptada. Prueba test_bloqueo_tras_intentos_fallidos.'),
-             (4, 'Permisos entre sistemas', 'Claude Code',
+             (4, 'Permisos entre sistemas', HERRAMIENTA_IA,
               'Separar usuarios de servicio (grupo sistemas_externos): solo usan /api/v1/, no /api/v0/ ni el panel web; eliminar solo administradores.',
               'Aceptada. Pruebas 403 en v0 y v1 y bloqueo del panel web.'),
-             (5, 'Cliente requests hacia Tarjeta', 'Claude Code',
+             (5, 'Cliente requests hacia Tarjeta', HERRAMIENTA_IA,
               'Timeout, URL en .env, caché del token, reintento único ante 401 y mensajes claros ante caídas.',
               'Aceptada. Pruebas con sesión simulada y con un simulador HTTP de la API de BeatPay.'),
-             (6, 'Frontend React', 'Claude Code',
+             (6, 'Frontend React', HERRAMIENTA_IA,
               'Renovar el token automáticamente y manejar 400/401/403/404/500 según la tabla de la pauta.',
               'Aceptada. Recorrido en navegador con capturas en docs/evidencias/.'),
-             (7, 'Revisión del código del compañero', 'Claude Code',
+             (7, 'Revisión del código del compañero', HERRAMIENTA_IA,
               'Detectó que su auditoría usa campos inexistentes (endpoint, metodo_http) en core.Auditoria, lo que provocaría error 500 en el login y en varios servicios v1.',
               'Informado al compañero para que lo corrija antes de la prueba.'),
          ])

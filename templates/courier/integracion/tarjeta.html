@@ -17,7 +17,9 @@
                 </div>
                 <div class="col-md-6">
                     <div class="fw-semibold mb-1">Music Pro Courier (este sistema)</div>
-                    <div class="text-muted-custom">Entregue al compañero: <code>http://{{ ip_local }}:{{ puerto }}</code> · token en <code>POST /api/v1/auth/token/</code></div>
+                    <div class="text-muted-custom">Entregue al compañero
+                        {% for ip in ips_locales %}<code>http://{{ ip }}:{{ puerto }}</code>{% if not forloop.last %} o {% endif %}{% empty %}la IP que muestra <code>ipconfig</code>, con el puerto {{ puerto }},{% endfor %}
+                        · token en <code>POST /api/v1/auth/token/</code></div>
                 </div>
             </div>
         </div>
