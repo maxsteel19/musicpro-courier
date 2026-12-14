@@ -64,7 +64,7 @@ python manage.py test courier api    # 154 pruebas (con DB_ENGINE=sqlite no nece
 - Todos los errores se responden en JSON con un `codigo`. Un error 500 nunca muestra detalles técnicos.
 - Los usuarios de servicio de otros sistemas (grupo `sistemas_externos`) no pueden usar `/api/v0/` ni el panel web.
 
-**React** (`frontend/src/api.js`) envía `Authorization: Bearer <access>`. Si recibe un 401, renueva el token y reintenta una vez; si no puede, vuelve al login con el aviso "Su sesión expiró". Los errores se muestran así:
+**React** (`frontend/src/api.js`) guarda los tokens **solo en memoria**, nunca en el almacenamiento del navegador, y envía `Authorization: Bearer <access>`. Si recargas la página con F5, hay que iniciar sesión de nuevo. Si recibe un 401, renueva el token y reintenta una vez; si no puede, vuelve al login con el aviso "Su sesión expiró". Los errores se muestran así:
 - 400: el error aparece bajo cada campo.
 - 403: "Acceso denegado".
 - 404: "El envío solicitado no existe".
@@ -99,6 +99,8 @@ Todo se ve en el panel, en **Integración → Tarjeta (BeatPay)** (solo administ
 - los pagos recibidos desde Tarjeta.
 
 ### Día de la prueba: conectar con la IP del compañero
+
+La guía completa para el PC de la universidad (instalación, red, firewall, orden de la defensa y problemas comunes) está en [`docs/GUIA_DIA_PRUEBA.md`](docs/GUIA_DIA_PRUEBA.md).
 
 1. Estar en la misma red y ver la IP propia: `ipconfig`, o la que muestra la pantalla de integración.
 2. En `.env`:
