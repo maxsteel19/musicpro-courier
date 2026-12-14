@@ -27,7 +27,7 @@ from ..models import Envio, PagoServicio, TransferenciaTarjeta, Viaje
 
 class FormularioPagoTarjeta(EstiloBootstrapMixin, forms.Form):
     viaje = forms.ModelChoiceField(
-        queryset=Viaje.objects.none(), required=False, label='Viaje asociado',
+        queryset=Viaje.objects.none(), required=False, label='Viaje asociado', empty_label='Sin viaje asociado',
         help_text='Opcional: viaje que se está pagando (por ejemplo, a un transportista externo).',
     )
     cuenta_destino = forms.IntegerField(label='Cuenta de destino en BeatPay', min_value=1,

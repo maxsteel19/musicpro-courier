@@ -8,7 +8,7 @@ from datetime import datetime
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,6 +21,11 @@ from ..permisos import EsSistemaExterno
 from .serializers import CobroPendienteSerializer, PagoServicioEntradaSerializer, PagoServicioSerializer
 
 PERMISOS_INTEGRACION = [IsAuthenticated, EsSistemaExterno]
+
+
+def _fecha(valor):
+    """Fecha en formato ISO con la zona horaria de Chile (igual que los serializadores)."""
+    return serializers.DateTimeField().to_representation(valor) if valor else None
 
 
 class CobrosPendientesView(APIView):
@@ -118,9 +123,9 @@ class SeguimientoEnvioView(APIView):
             'origen': envio.sucursal_origen.nombre,
             'destino': envio.sucursal_destino.nombre,
             'paquete': envio.paquete.descripcion,
-            'fecha_despacho': envio.fecha_despacho,
-            'fecha_entrega_estimada': envio.fecha_entrega_estimada,
-            'fecha_entrega_real': envio.fecha_entrega_real,
+            'fecha_despacho': _fecha(envio.fecha_despacho),
+            'fecha_entrega_estimada': _fecha(envio.fecha_entrega_estimada),
+            'fecha_entrega_real': _fecha(envio.fecha_entrega_real),
             'viaje': None if viaje is None else {
                 'codigo': viaje.codigo,
                 'estado': viaje.estado,
