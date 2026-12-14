@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load humanize_cl %}
+{% block content %}
+<div class="row g-3">
+    {# ---------------- Conexión ---------------- #}
+    <div class="col-12">
+        <div class="card-dark">
+            <div class="card-header"><i class="fas fa-network-wired me-2" style="color:var(--info);"></i>Conexión entre sistemas</div>
+            <div class="card-body small row g-3">
+                <div class="col-md-6">
+                    <div class="fw-semibold mb-1">Tarjeta (sistema del compañero)</div>
+                    {% if configurado %}
+                    <div class="text-muted-custom">URL: <code>{{ url_tarjeta }}</code> · usuario de servicio: <code>{{ usuario_tarjeta }}</code></div>
+                    {% else %}
+                    <div style="color:var(--warning);"><i class="fas fa-triangle-exclamation me-1"></i>Sin configurar. Complete <code>TARJETA_API_URL</code>, <code>TARJETA_API_USUARIO</code> y <code>TARJETA_API_CLAVE</code> en el archivo <code>.env</code> y reinicie el servidor.</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <div class="fw-semibold mb-1">Music Pro Courier (este sistema)</div>
+                    <div class="text-muted-custom">Entregue al compañero: <code>http://{{ ip_local }}:{{ puerto }}</code> · token en <code>POST /api/v1/auth/token/</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Courier como Cliente ---------------- #}
+    <div class="col-lg-5">
+        <div class="card-dark h-100">
+            <div class="card-header"><i class="fas fa-building-columns me-2" style="color:var(--success);"></i>Cuenta de Music Pro Courier en BeatPay</div>
+            <div class="card-body small">
+                {% if error_tarjeta %}
+                <div class="alert alert-danger mb-0"><i class="fas fa-plug-circle-xmark me-1"></i>{{ error_tarjeta }}</div>
+                {% elif cuenta %}
+                <div class="d-flex justify-content-between mb-2"><span class="text-muted-custom">N.º de cuenta</span><span class="fw-semibold">{{ cuenta.id }}</span></div>
+                <div class="d-flex justify-content-between mb-2"><span class="text-muted-custom">Titular</span><span>{{ cuenta.titular|default:"—" }}</span></div>
+                <div class="d-flex justify-content-between mb-2"><span class="text-muted-custom">Estado</span><span>{{ cuenta.estado|default:"—" }}</span></div>
+                <div class="d-flex justify-content-between mb-2"><span class="text-muted-custom">Saldo disponible</span><span class="fs-5 fw-bold" style="color:var(--success);">{{ saldo.saldo_disponible|clp }} {{ saldo.moneda|default:"CLP" }}</span></div>
+                <div class="form-text">Datos obtenidos en vivo con <code>GET /api/v1/cuentas/propia/</code> y <code>GET /api/v1/cuentas/propia/saldo/</code>.</div>
+                {% else %}
+                <p class="text-muted-custom mb-0">Configure la integración para ver la cuenta.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card-dark h-100">
+            <div class="card-header"><i class="fas fa-money-bill-transfer me-2" style="color:var(--primary);"></i>Pagar desde BeatPay</div>
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for campo in form %}
+                        <div class="{% if campo.name == 'descripcion' or campo.name == 'viaje' %}col-12{% else %}col-md-6{% endif %}">{% include "includes/campo.html" %}</div>
+                        {% endfor %}
+                    </div>
+                    <p class="form-text mb-0 mt-2">Antes de transferir se consulta el saldo; si no alcanza, el pago no se envía. Se usa <code>POST /api/v1/transferencias/</code> de Tarjeta.</p>
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-primary-custom" {% if not configurado %}disabled{% endif %}><i class="fas fa-paper-plane me-1"></i>Pagar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card-dark">
+            <div class="card-header"><i class="fas fa-receipt me-2" style="color:var(--info);"></i>Pagos enviados a través de Tarjeta</div>
+            <div class="table-responsive">
+                <table class="table table-dark-custom table-hover mb-0">
+                    <thead><tr><th>Fecha</th><th>Identificador</th><th>Viaje</th><th>Cuenta destino</th><th class="text-end">Monto</th><th>Estado</th><th>ID Tarjeta</th><th>Detalle</th></tr></thead>
+                    <tbody>
+                    {% for t in transferencias %}
+                    <tr>
+                        <td>{{ t.fecha|date:"d/m/Y H:i" }}</td>
+                        <td><code>{{ t.identificador_externo }}</code></td>
+                        <td>{{ t.viaje.codigo|default:"—" }}</td>
+                        <td>{{ t.cuenta_destino }}</td>
+                        <td class="text-end">{{ t.monto|clp }}</td>
+                        <td><span class="badge-estado {% if t.estado == 'completada' %}estado-ok{% else %}estado-bad{% endif %}">{{ t.get_estado_display }}</span></td>
+                        <td>{{ t.id_transferencia|default:"—" }}</td>
+                        <td class="small text-muted-custom">{{ t.mensaje }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="8" class="text-center text-muted-custom py-4">Aún no hay pagos enviados.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Courier como Proveedor ---------------- #}
+    <div class="col-12">
+        <div class="card-dark">
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                <span><i class="fas fa-hand-holding-dollar me-2" style="color:var(--success);"></i>Pagos de envíos recibidos desde Tarjeta</span>
+                <span class="small text-muted-custom">Cobros pendientes publicados en <code>/api/v1/cobros-pendientes/</code>: <strong>{{ cobros_pendientes }}</strong> envío(s) por <strong>{{ total_pendiente|clp }}</strong></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-dark-custom table-hover mb-0">
+                    <thead><tr><th>Fecha</th><th>Envío</th><th class="text-end">Monto</th><th>ID transferencia</th><th>Cuenta origen</th><th>Registrado por</th></tr></thead>
+                    <tbody>
+                    {% for p in pagos_recibidos %}
+                    <tr>
+                        <td>{{ p.fecha|date:"d/m/Y H:i" }}</td>
+                        <td><a href="{% url 'courier:envio_detalle' p.envio.pk %}">{{ p.envio.numero_envio }}</a></td>
+                        <td class="text-end">{{ p.monto|clp }}</td>
+                        <td><code>{{ p.id_transferencia }}</code></td>
+                        <td>{{ p.cuenta_origen|default:"—" }}</td>
+                        <td>{{ p.registrado_por.username|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted-custom py-4">Tarjeta aún no registra pagos (<code>POST /api/v1/pagos-servicio/</code>).</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

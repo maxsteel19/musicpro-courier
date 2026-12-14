@@ -37,6 +37,11 @@
         <a href="{% url 'courier:conductor_lista' %}" class="{% if url|slice:':9' == 'conductor' %}active{% endif %}"><i class="fas fa-id-card"></i> Conductores</a>
         <a href="{% url 'courier:tipo_vehiculo_lista' %}" class="{% if url|slice:':13' == 'tipo_vehiculo' %}active{% endif %}"><i class="fas fa-layer-group"></i> Tipos de vehículo</a>
 
+        {% if es_admin %}
+        <div class="app-nav-section">Integración</div>
+        <a href="{% url 'courier:integracion_tarjeta' %}" class="{% if url == 'integracion_tarjeta' %}active{% endif %}"><i class="fas fa-credit-card"></i> Tarjeta (BeatPay)</a>
+        {% endif %}
+
         <div class="app-nav-section">Cuenta</div>
         {% if es_admin %}
         <a href="{% url 'courier:usuario_lista' %}" class="{% if url|slice:':7' == 'usuario' %}active{% endif %}"><i class="fas fa-users-gear"></i> Usuarios</a>

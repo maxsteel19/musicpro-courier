@@ -74,6 +74,9 @@ urlpatterns = [
     path('usuarios/<int:pk>/estado/', views.usuario_cambiar_estado, name='usuario_cambiar_estado'),
     path('usuarios/<int:pk>/desbloquear/', views.usuario_desbloquear, name='usuario_desbloquear'),
     path('auditoria/', views.auditoria_lista, name='auditoria'),
+
+    # Evaluación 4: integración /api/v1/ con Tarjeta (BeatPay Virtual)
+    path('integracion/tarjeta/', views.integracion_tarjeta, name='integracion_tarjeta'),
     path('usuarios/<int:pk>/eliminar/', views.usuario_eliminar, name='usuario_eliminar'),
 
     # Reportes ORM
