@@ -10,11 +10,24 @@ manejador agrega dos cosas:
 """
 import logging
 
-from rest_framework import status
+from django.http import Http404
+from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 logger = logging.getLogger('api')
+
+CODIGOS = {
+    'not_authenticated': 'no_autenticado',
+    'authentication_failed': 'no_autenticado',
+    'token_not_valid': 'token_invalido',
+    'permission_denied': 'sin_permiso',
+    'not_found': 'no_encontrado',
+    'method_not_allowed': 'metodo_no_permitido',
+    'throttled': 'demasiados_intentos',
+    'parse_error': 'json_invalido',
+    'unsupported_media_type': 'formato_no_soportado',
+}
 
 
 def manejador_excepciones(exc, context):
@@ -29,13 +42,16 @@ def manejador_excepciones(exc, context):
         )
 
     datos = respuesta.data
-    if isinstance(datos, dict) and 'codigo' not in datos:
+    # Los errores de validación (400) quedan como {campo: [mensajes]} para que
+    # el frontend marque cada campo; los demás reciben un "codigo".
+    if isinstance(exc, exceptions.ValidationError) or not isinstance(datos, dict) or 'codigo' in datos:
+        return respuesta
+    if isinstance(exc, Http404):
+        codigo = 'not_found'
+    else:
         codigo = getattr(exc, 'default_code', None)
-        # simplejwt usa "token_not_valid" para tokens vencidos o alterados.
-        if isinstance(datos.get('code'), str):
-            codigo = datos.pop('code')
-        if codigo == 'token_not_valid':
-            codigo = 'token_invalido'
-        if codigo:
-            datos['codigo'] = codigo
+    if isinstance(datos.get('code'), str):
+        codigo = datos.pop('code')  # simplejwt informa "token_not_valid"
+        datos.pop('messages', None)
+    datos['codigo'] = CODIGOS.get(codigo, codigo or 'error')
     return respuesta

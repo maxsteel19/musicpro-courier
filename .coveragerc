@@ -1,10 +1,11 @@
 [run]
-source = courier, musicpro
+source = courier, musicpro, api
 omit =
     */migrations/*
     */tests/*
     musicpro/wsgi.py
     courier/management/*
+    api/management/*
 
 [report]
 show_missing = True
