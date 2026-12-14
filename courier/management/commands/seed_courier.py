@@ -17,8 +17,8 @@ from django.utils import timezone
 from faker import Faker
 
 from courier.models import (
-    Conductor, Envio, Incidencia, Notificacion, Paquete, Sucursal,
-    TipoVehiculo, Vehiculo, Viaje,
+    Conductor, Envio, Incidencia, Notificacion, Paquete, PagoServicio, Sucursal,
+    TipoVehiculo, TransferenciaTarjeta, Vehiculo, Viaje,
 )
 from courier.validators import normalizar_patente, normalizar_rut
 
@@ -109,7 +109,7 @@ class Command(BaseCommand):
 
     # ------------------------------------------------------------------
     def _limpiar(self):
-        for modelo in (Notificacion, Incidencia, Envio, Paquete, Viaje, Vehiculo, Conductor, TipoVehiculo, Sucursal):
+        for modelo in (PagoServicio, TransferenciaTarjeta, Notificacion, Incidencia, Envio, Paquete, Viaje, Vehiculo, Conductor, TipoVehiculo, Sucursal):
             modelo.objects.all().delete()
         self.stdout.write('Datos anteriores eliminados.')
 

@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 
 from .cifrado import CampoCifrado, huella
+from .tarifas import calcular_tarifa
 from .validators import normalizar_rut
 
 # ===========================================================================
@@ -217,6 +218,11 @@ class Envio(models.Model):
     fecha_entrega_estimada = models.DateTimeField(null=True, blank=True)
     fecha_entrega_real = models.DateTimeField(null=True, blank=True)
     observaciones = models.TextField(blank=True)
+    # Evaluación 4: valor del servicio que se cobra (lo paga el sistema Tarjeta).
+    costo = models.PositiveIntegerField(
+        'costo (CLP)', default=0, blank=True,
+        help_text='Si queda en 0 se calcula con la tarifa según el peso y la prioridad.',
+    )
     creado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='envios_creados', editable=False,
@@ -224,6 +230,15 @@ class Envio(models.Model):
 
     def __str__(self):
         return f'{self.numero_envio} - {self.get_estado_display()}'
+
+    def save(self, *args, **kwargs):
+        if not self.costo and self.paquete_id:
+            self.costo = calcular_tarifa(self.paquete.peso, self.prioridad)
+        super().save(*args, **kwargs)
+
+    @property
+    def pagado(self):
+        return hasattr(self, 'pago')
 
     class Meta:
         verbose_name = 'Envío'
@@ -279,6 +294,74 @@ class Notificacion(models.Model):
         verbose_name = 'Notificación'
         verbose_name_plural = 'Notificaciones'
         ordering = ['-fecha_envio']
+
+
+# ===========================================================================
+# Evaluación 4: integración con el sistema Tarjeta (BeatPay Virtual)
+# ===========================================================================
+
+
+class PagoServicio(models.Model):
+    """Pago de un envío informado por el sistema Tarjeta.
+
+    Lo registra ``POST /api/v1/pagos-servicio/``. Un envío se paga una sola
+    vez (OneToOne) y el identificador de la transferencia de Tarjeta es único,
+    así un mismo pago no se puede registrar dos veces.
+    """
+
+    envio = models.OneToOneField(Envio, on_delete=models.PROTECT, related_name='pago')
+    monto = models.PositiveIntegerField('monto (CLP)')
+    id_transferencia = models.CharField('ID de la transferencia en Tarjeta', max_length=60, unique=True)
+    cuenta_origen = models.CharField('cuenta de origen', max_length=40, blank=True)
+    sistema_origen = models.CharField(max_length=60, default='Tarjeta')
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                       blank=True, related_name='pagos_registrados')
+    fecha = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f'Pago {self.id_transferencia} de {self.envio.numero_envio}'
+
+    class Meta:
+        verbose_name = 'Pago de servicio'
+        verbose_name_plural = 'Pagos de servicio'
+        ordering = ['-fecha']
+
+
+class TransferenciaTarjeta(models.Model):
+    """Pago que Music Pro Courier hace desde su cuenta en BeatPay Virtual.
+
+    Se crea al consumir ``POST /api/v1/transferencias/`` del sistema Tarjeta,
+    por ejemplo para pagar a un transportista externo por un viaje.
+    """
+
+    ESTADO_CHOICES = [
+        ('completada', 'Completada'),
+        ('rechazada', 'Rechazada'),
+        ('error', 'Error de conexión'),
+    ]
+
+    viaje = models.ForeignKey(Viaje, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name='transferencias')
+    cuenta_origen = models.CharField(max_length=40, blank=True)
+    cuenta_destino = models.CharField(max_length=40)
+    monto = models.PositiveIntegerField('monto (CLP)')
+    descripcion = models.CharField('descripción', max_length=200)
+    identificador_externo = models.CharField(max_length=60, unique=True)
+    id_transferencia = models.CharField('ID en Tarjeta', max_length=60, blank=True)
+    estado = models.CharField(max_length=15, choices=ESTADO_CHOICES)
+    mensaje = models.CharField(max_length=255, blank=True)
+    saldo_antes = models.IntegerField(null=True, blank=True)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   blank=True, related_name='transferencias_tarjeta')
+    fecha = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return f'{self.identificador_externo} ${self.monto} ({self.get_estado_display()})'
+
+    class Meta:
+        verbose_name = 'Transferencia en Tarjeta'
+        verbose_name_plural = 'Transferencias en Tarjeta'
+        ordering = ['-fecha', '-id']
 
 
 # ===========================================================================
