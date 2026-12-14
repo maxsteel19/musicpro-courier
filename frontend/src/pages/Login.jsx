@@ -34,14 +34,14 @@ export default function Login() {
         <p className="tenue">Inicie sesión para gestionar los envíos.</p>
         <Alerta tipo="aviso" alCerrar={() => setAviso('')}>{aviso}</Alerta>
         <Alerta>{error}</Alerta>
-        <label>Usuario
+        <label><span>Usuario</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
         </label>
-        <label>Contraseña
+        <label><span>Contraseña</span>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                  autoComplete="current-password" required />
         </label>
-        <button className="btn" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</button>
+        <button type="submit" className="btn" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</button>
       </form>
     </div>
   )

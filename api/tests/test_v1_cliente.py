@@ -218,3 +218,14 @@ class PantallaIntegracionTests(PruebaAPI):
         respuesta_web = self.client.post('/integracion/tarjeta/', {'cuenta_destino': 0, 'monto': ''})
         self.assertEqual(respuesta_web.status_code, 200)
         self.assertFalse(TransferenciaTarjeta.objects.exists())
+
+
+class IpsLocalesTests(PruebaAPI):
+    def test_descarta_loopback_y_repetidas(self):
+        from courier.views.integracion import ips_locales
+        respuesta_so = [(2, 1, 6, '', ('192.168.1.20', 0)), (2, 2, 17, '', ('192.168.1.20', 0)),
+                        (2, 1, 6, '', ('127.0.1.1', 0)), (2, 1, 6, '', ('10.38.0.120', 0))]
+        with mock.patch('courier.views.integracion.socket.getaddrinfo', return_value=respuesta_so):
+            self.assertEqual(ips_locales(), ['10.38.0.120', '192.168.1.20'])
+        with mock.patch('courier.views.integracion.socket.getaddrinfo', side_effect=OSError):
+            self.assertEqual(ips_locales(), [])

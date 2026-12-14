@@ -10,8 +10,8 @@ def calcular_costos(apps, schema_editor):
     """Asigna la tarifa a los envíos que ya existían antes de esta migración."""
     from courier.tarifas import calcular_tarifa
 
-    Envio = apps.get_model('courier', 'Envio')
-    for envio in Envio.objects.select_related('paquete').filter(costo=0):
+    modelo_envio = apps.get_model('courier', 'Envio')
+    for envio in modelo_envio.objects.select_related('paquete').filter(costo=0):
         envio.costo = calcular_tarifa(envio.paquete.peso, envio.prioridad)
         envio.save(update_fields=['costo'])
 

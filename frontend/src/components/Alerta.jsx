@@ -3,7 +3,7 @@ export default function Alerta({ tipo = 'error', children, alCerrar }) {
   return (
     <div className={`alerta alerta-${tipo}`} role="alert">
       <span>{children}</span>
-      {alCerrar && <button className="cerrar" onClick={alCerrar} aria-label="Cerrar">×</button>}
+      {alCerrar && <button type="button" className="cerrar" onClick={alCerrar} aria-label="Cerrar">×</button>}
     </div>
   )
 }

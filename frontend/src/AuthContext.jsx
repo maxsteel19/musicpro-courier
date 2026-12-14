@@ -3,7 +3,7 @@
  * Escucha el evento "sesion-expirada" que emite api.js cuando el token
  * ya no se puede renovar, y lleva al usuario al login con un aviso.
  */
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cerrarSesion, iniciarSesion, leerSesion } from './api.js'
 
@@ -24,20 +24,24 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('sesion-expirada', alExpirar)
   }, [navigate])
 
-  async function entrar(username, password) {
-    const datos = await iniciarSesion(username, password)
+  const entrar = useCallback(async (username, password) => {
+    await iniciarSesion(username, password)
     setAviso('')
-    setUsuario(datos.usuario)
-  }
+    setUsuario(leerSesion()?.usuario || null)
+  }, [])
 
-  async function salir() {
+  const salir = useCallback(async () => {
     await cerrarSesion()
     setUsuario(null)
     navigate('/login')
-  }
+  }, [navigate])
+
+  // useMemo: el valor del contexto solo cambia cuando cambia la sesión,
+  // así los componentes no se vuelven a dibujar en cada render.
+  const valor = useMemo(() => ({ usuario, entrar, salir, aviso, setAviso }), [usuario, entrar, salir, aviso])
 
   return (
-    <AuthContext.Provider value={{ usuario, entrar, salir, aviso, setAviso }}>
+    <AuthContext.Provider value={valor}>
       {children}
     </AuthContext.Provider>
   )

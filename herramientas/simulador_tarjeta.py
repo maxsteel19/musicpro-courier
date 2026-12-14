@@ -82,5 +82,5 @@ class Manejador(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     puerto = int(sys.argv[1]) if len(sys.argv) > 1 else 8001
-    print(f'Simulador de Tarjeta en http://127.0.0.1:{puerto} (usuario {USUARIO} / clave {CLAVE})')
+    print(f'Simulador de Tarjeta escuchando en el puerto {puerto} de este equipo (usuario {USUARIO} / clave {CLAVE})')
     ThreadingHTTPServer(('0.0.0.0', puerto), Manejador).serve_forever()
