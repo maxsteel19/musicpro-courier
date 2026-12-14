@@ -1,7 +1,9 @@
 /**
  * Cliente de la API interna /api/v0/ de Music Pro Courier.
  *
- * - Guarda los tokens JWT en sessionStorage (se borran al cerrar la pestaña).
+ * - Guarda los tokens JWT solo en memoria (una variable de este módulo): no
+ *   quedan en el almacenamiento del navegador. Al recargar la página (F5)
+ *   se vuelve a iniciar sesión.
  * - Envía "Authorization: Bearer <access>" en cada solicitud protegida.
  * - Si el access token venció (401), pide uno nuevo con el refresh token y
  *   repite la solicitud UNA vez. Si tampoco se puede, avisa "sesión expirada".
@@ -9,22 +11,19 @@
  */
 const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v0').replace(/\/$/, '')
 
-const CLAVE_SESION = 'musicpro_sesion'
-
 const FORMATO_JWT = /^[\w-]+\.[\w-]+\.[\w-]+$/
-const ROLES = ['administrador', 'operador', 'sistema_externo']
+const ROLES = new Set(['administrador', 'operador', 'sistema_externo'])
 const texto = (valor) => (typeof valor === 'string' ? valor.slice(0, 150) : '')
 
 /**
- * Deja solo los campos esperados de la sesión y comprueba su formato.
- * Así nunca se guarda (ni se vuelve a leer) en sessionStorage un dato
- * arbitrario: si algo no calza, la sesión se descarta.
+ * Deja solo los campos esperados de la sesión y comprueba su formato:
+ * si algo no calza, la sesión se descarta.
  */
 function sesionValida(datos) {
   if (!datos || typeof datos !== 'object') return null
   const { access, refresh, usuario } = datos
   if (!FORMATO_JWT.test(access ?? '') || !FORMATO_JWT.test(refresh ?? '')) return null
-  if (!usuario || !Number.isInteger(usuario.id) || !ROLES.includes(usuario.rol)) return null
+  if (!usuario || !Number.isInteger(usuario.id) || !ROLES.has(usuario.rol)) return null
   return {
     access,
     refresh,
@@ -32,18 +31,14 @@ function sesionValida(datos) {
   }
 }
 
+let sesionActual = null
+
 export function leerSesion() {
-  try {
-    return sesionValida(JSON.parse(sessionStorage.getItem(CLAVE_SESION)))
-  } catch {
-    return null
-  }
+  return sesionActual
 }
 
 function guardarSesion(sesion) {
-  const limpia = sesionValida(sesion)
-  if (limpia) sessionStorage.setItem(CLAVE_SESION, JSON.stringify(limpia))
-  else sessionStorage.removeItem(CLAVE_SESION)
+  sesionActual = sesionValida(sesion)
 }
 
 export class ApiError extends Error {

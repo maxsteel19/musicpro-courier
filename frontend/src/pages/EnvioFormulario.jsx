@@ -11,26 +11,44 @@ const VACIO = {
 }
 const FECHAS = ['fecha_despacho', 'fecha_entrega_estimada', 'fecha_entrega_real']
 
+// Una instancia nueva del formulario por cada envío (o para "nuevo"): al pasar
+// de editar a crear desde el menú, el formulario parte limpio.
 export default function EnvioFormulario() {
+  const { id } = useParams()
+  return <Formulario key={id || 'nuevo'} />
+}
+
+function Formulario() {
   const { id } = useParams()
   const esEdicion = Boolean(id)
   const navigate = useNavigate()
   const [form, setForm] = useState(VACIO)
   const [catalogos, setCatalogos] = useState(null)
+  // Al editar, el formulario se muestra solo cuando llegan los datos del envío;
+  // así lo que el usuario escriba no se pisa con la carga.
+  const [envioCargado, setEnvioCargado] = useState(!id)
   const [errores, setErrores] = useState({})
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
   useEffect(() => {
-    api('/catalogos/').then(setCatalogos).catch((err) => setError(err.message))
+    // "activo" evita usar respuestas de un efecto ya terminado (por ejemplo, la
+    // doble ejecución de StrictMode), que pisarían lo que el usuario escribió.
+    let activo = true
+    api('/catalogos/')
+      .then((datos) => { if (activo) setCatalogos(datos) })
+      .catch((err) => { if (activo) setError(err.message) })
     if (esEdicion) {
       api(`/envios/${id}/`).then((envio) => {
+        if (!activo) return
         const datos = { ...VACIO }
         Object.keys(VACIO).forEach((campo) => { datos[campo] = envio[campo] ?? '' })
         FECHAS.forEach((campo) => { datos[campo] = aInputFecha(envio[campo]) })
         setForm(datos)
-      }).catch((err) => setError(err.message))
+        setEnvioCargado(true)
+      }).catch((err) => { if (activo) setError(err.message) })
     }
+    return () => { activo = false }
   }, [id, esEdicion])
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value })
@@ -81,7 +99,7 @@ export default function EnvioFormulario() {
         <Link className="btn btn-sec" to={esEdicion ? `/envios/${id}` : '/envios'}>Cancelar</Link>
       </div>
       <Alerta alCerrar={() => setError('')}>{error}</Alerta>
-      {!catalogos ? <p className="tenue">Cargando…</p> : (
+      {!catalogos || !envioCargado ? <p className="tenue">Cargando…</p> : (
         <form className="tarjeta formulario" onSubmit={guardar} noValidate>
           {campo('numero_envio', 'Número de envío *', <input name="numero_envio" value={form.numero_envio} onChange={cambiar} />)}
           {campo('paquete', 'Paquete *', <select name="paquete" value={form.paquete} onChange={cambiar}>

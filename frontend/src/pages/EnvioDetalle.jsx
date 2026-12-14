@@ -14,7 +14,11 @@ export default function EnvioDetalle() {
   const [exito, setExito] = useState('')
 
   useEffect(() => {
-    api(`/envios/${id}/`).then(setEnvio).catch((err) => setError(err.message)) // 404 si no existe
+    let activo = true // ignora la respuesta si el usuario ya salió de esta pantalla
+    api(`/envios/${id}/`)
+      .then((datos) => { if (activo) setEnvio(datos) })
+      .catch((err) => { if (activo) setError(err.message) }) // 404 si no existe
+    return () => { activo = false }
   }, [id])
 
   // PATCH: actualiza solo el estado, sin enviar el resto de los campos.
