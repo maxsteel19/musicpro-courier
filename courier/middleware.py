@@ -1,6 +1,8 @@
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.cache import add_never_cache_headers
@@ -49,12 +51,20 @@ class ControlDeCuentaMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
+        # La API REST usa JWT y responde JSON: no se redirige a páginas HTML.
+        if request.path.startswith('/api/'):
+            return None
         user = getattr(request, 'user', None)
         if user is None or not user.is_authenticated:
             return None
         coincidencia = request.resolver_match
         if coincidencia is not None and coincidencia.view_name in self.VISTAS_PERMITIDAS:
             return None
+        # Los usuarios de servicio de otros sistemas solo pueden usar /api/v1/.
+        if user.groups.filter(name=settings.GRUPO_SISTEMAS_EXTERNOS).exists():
+            logout(request)
+            messages.error(request, 'Esta cuenta es de integración entre sistemas y no puede usar el panel web.')
+            return redirect('login')
         perfil = PerfilUsuario.de(user)
         if not perfil.acepto_acuerdo_vigente:
             url = reverse('courier:acuerdo_datos')

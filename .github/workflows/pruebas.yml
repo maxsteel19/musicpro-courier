@@ -26,5 +26,5 @@ jobs:
         run: python manage.py makemigrations --check --dry-run
       - name: Pruebas con cobertura
         run: |
-          coverage run manage.py test courier
+          coverage run manage.py test courier api
           coverage report

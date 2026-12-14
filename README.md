@@ -1,4 +1,130 @@
-# Music Pro Courier: Evaluación 3, aplicación web con CRUD
+# Music Pro Courier: Evaluación 4, API RESTful con JWT e integración entre sistemas
+
+Sistema web en **Django + MySQL** para la logística de **Music Pro Tour** (envíos de instrumentos entre sucursales, vehículos, conductores y viajes). En la Evaluación 4 el proyecto (rol **Transporte**) agrega:
+
+- **API interna `/api/v0/`** con Django REST Framework y **JWT**: login, CRUD de envíos y permisos por rol.
+- **App React** (`frontend/`) que consume `/api/v0/`: login, listar, consultar, crear, editar y eliminar, con manejo de errores y de sesión expirada.
+- **API de integración `/api/v1/`** con el sistema **Tarjeta (BeatPay Virtual)** del compañero:
+  - como **Proveedor**, publica 4 servicios;
+  - como **Cliente**, consume 3 servicios de Tarjeta desde Django con `requests`.
+- **Excel** con la documentación de endpoints, las pruebas y el registro del uso de IA: `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx`.
+
+> Las secciones de las evaluaciones 2 y 3 siguen más abajo.
+
+## E4.1 Instalación y ejecución
+
+### Backend (Django)
+
+```bash
+python -m venv venv
+venv\Scripts\activate            # Windows  (Linux/Mac: source venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env           # complete la clave de MySQL y las variables TARJETA_API_*
+python manage.py migrate
+python manage.py seed_courier    # datos de prueba
+python manage.py createsuperuser
+python manage.py runserver 0.0.0.0:8000
+```
+
+### Frontend (React + Vite)
+
+```bash
+cd frontend
+npm install
+copy .env.example .env           # VITE_API_URL=http://127.0.0.1:8000/api/v0
+npm run dev                      # http://localhost:5173
+```
+
+### Pruebas automáticas
+
+```bash
+python manage.py test courier api    # 154 pruebas (con DB_ENGINE=sqlite no necesita MySQL)
+```
+
+## E4.2 API interna `/api/v0/` (React ⇄ Django)
+
+| Método | Endpoint | Propósito | Código |
+|---|---|---|---|
+| POST | `/api/v0/auth/login/` | Login: entrega `access` y `refresh` | 200 / 401 |
+| POST | `/api/v0/auth/refresh/` | Renueva el access token (rota el refresh) | 200 / 401 |
+| POST | `/api/v0/auth/logout/` | Invalida el refresh token (lista negra) | 204 |
+| GET | `/api/v0/auth/me/` | Usuario autenticado y rol | 200 |
+| GET | `/api/v0/envios/` | Listar (filtros `q`, `estado`, `prioridad`, `pagado`; paginado) | 200 |
+| GET | `/api/v0/envios/<id>/` | Consultar | 200 / 404 |
+| POST | `/api/v0/envios/` | Crear | 201 / 400 |
+| PUT | `/api/v0/envios/<id>/` | Actualizar todo | 200 / 400 |
+| PATCH | `/api/v0/envios/<id>/` | Actualizar algunos campos | 200 / 400 |
+| DELETE | `/api/v0/envios/<id>/` | Eliminar (solo administradores) | 204 / 403 / 409 |
+| GET | `/api/v0/catalogos/` | Opciones del formulario (sucursales, paquetes, viajes) | 200 |
+
+**Seguridad:**
+- El access token dura 15 minutos y el refresh 8 horas.
+- El refresh rota en cada renovación y el anterior queda en la lista negra.
+- El login reutiliza el formulario web, así que hereda el bloqueo tras 5 intentos fallidos y la auditoría. Además, los intentos de login por IP tienen un límite.
+- Todos los errores se responden en JSON con un `codigo`. Un error 500 nunca muestra detalles técnicos.
+- Los usuarios de servicio de otros sistemas (grupo `sistemas_externos`) no pueden usar `/api/v0/` ni el panel web.
+
+**React** (`frontend/src/api.js`) envía `Authorization: Bearer <access>`. Si recibe un 401, renueva el token y reintenta una vez; si no puede, vuelve al login con el aviso "Su sesión expiró". Los errores se muestran así:
+- 400: el error aparece bajo cada campo.
+- 403: "Acceso denegado".
+- 404: "El envío solicitado no existe".
+- 500: un mensaje genérico.
+
+## E4.3 Integración `/api/v1/` con Tarjeta (BeatPay Virtual)
+
+Contrato completo para el compañero: [`docs/CONTRATO_INTEGRACION_TARJETA.md`](docs/CONTRATO_INTEGRACION_TARJETA.md).
+
+**Rol Proveedor: Courier publica estos servicios** (exigen el JWT de un usuario del grupo `sistemas_externos`):
+
+| Método | Endpoint | Propósito |
+|---|---|---|
+| POST | `/api/v1/auth/token/` | JWT para el usuario de servicio de Tarjeta |
+| GET | `/api/v1/cobros-pendientes/` | Envíos entregados sin pagar, con monto y total |
+| POST | `/api/v1/pagos-servicio/` | Registra el pago de un envío (valida monto, estado y duplicados) |
+| GET | `/api/v1/envios/<id>/seguimiento/` | Estado, viaje, vehículo, conductor, incidencias y pago |
+| GET | `/api/v1/tarifas/?peso=&prioridad=` | Costo estimado del envío |
+
+**Rol Cliente: Courier consume estos servicios de Tarjeta** (`api/clientes/tarjeta.py`):
+
+| Método | Endpoint de Tarjeta | Uso real en Courier |
+|---|---|---|
+| GET | `/api/v1/cuentas/propia/` | Cuenta de Courier en BeatPay (`cuenta_origen` de los pagos) |
+| GET | `/api/v1/cuentas/propia/saldo/` | Saldo; si no alcanza, el pago no se envía |
+| POST | `/api/v1/transferencias/` | Pago a un transportista externo por un viaje |
+
+Todo se ve en el panel, en **Integración → Tarjeta (BeatPay)** (solo administradores):
+- la cuenta y el saldo en vivo;
+- el formulario de pago;
+- el historial de pagos enviados;
+- los pagos recibidos desde Tarjeta.
+
+### Día de la prueba: conectar con la IP del compañero
+
+1. Estar en la misma red y ver la IP propia: `ipconfig`, o la que muestra la pantalla de integración.
+2. En `.env`:
+   - `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<mi IP>`
+   - `TARJETA_API_URL=http://<IP del compañero>:8000`
+   - `TARJETA_API_USUARIO` y `TARJETA_API_CLAVE`, con el usuario que él creó para Courier.
+3. Levantar Django escuchando en la red: `python manage.py runserver 0.0.0.0:8000`. Si Windows lo pide, permitir Python en el firewall para redes privadas.
+4. Crear el usuario para el compañero (`python manage.py crear_usuario_integracion tarjeta_beatpay`) y entregarle la clave en privado.
+5. Probar los servicios con EchoAPI o REST Client usando [`docs/pruebas_api.http`](docs/pruebas_api.http).
+
+Para ensayar sin el compañero: `python herramientas/simulador_tarjeta.py` levanta una API falsa de Tarjeta en el puerto 8001.
+
+## E4.4 Entregables y evidencias
+
+| Entregable | Ubicación |
+|---|---|
+| Backend Django (API v0 y v1) | `api/`, `courier/` |
+| Frontend React | `frontend/` |
+| Excel de endpoints, pruebas, configuración de red y uso de IA | `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx` (se regenera con `python docs/generar_excel_apis.py`) |
+| Capturas de los flujos | `docs/evidencias/` |
+| Pruebas HTTP para EchoAPI | `docs/pruebas_api.http` |
+| Contrato con el compañero | `docs/CONTRATO_INTEGRACION_TARJETA.md` |
+
+---
+
+## Antecedentes: Music Pro Courier: Evaluación 3, aplicación web con CRUD
 
 Sistema web administrativo hecho en **Django** y **MySQL** para la logística de **Music Pro Tour**. Gestiona los envíos de instrumentos entre sucursales y los recursos de transporte (vehículos, conductores y viajes).
 

@@ -17,5 +17,7 @@ urlpatterns = [
     path('cuentas/recuperar/<uidb64>/<token>/', views.RecuperarPasswordConfirmarView.as_view(),
          name='password_reset_confirm'),
     path('cuentas/recuperar/listo/', views.RecuperarPasswordListoView.as_view(), name='password_reset_complete'),
+    # Evaluación 4: API RESTful (/api/v0/ interna y /api/v1/ de integración).
+    path('api/', include('api.urls')),
     path('', include('courier.urls')),
 ]

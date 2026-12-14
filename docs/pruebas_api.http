@@ -1,0 +1,86 @@
+### Pruebas de la API de Music Pro Courier (Evaluación 4)
+### Funciona con las extensiones "REST Client" o "EchoAPI" de VS Code.
+### Cambie @host por la IP del equipo donde corre Django (ej. http://10.38.0.120:8000).
+
+@host = http://127.0.0.1:8000
+
+############################ API interna /api/v0/ ############################
+
+# @name login
+POST {{host}}/api/v0/auth/login/
+Content-Type: application/json
+
+{"username": "operador", "password": "CAMBIAR"}
+
+###
+@token = {{login.response.body.access}}
+
+GET {{host}}/api/v0/auth/me/
+Authorization: Bearer {{token}}
+
+### Listar envíos (filtros opcionales: q, estado, prioridad, pagado)
+GET {{host}}/api/v0/envios/?estado=entregado&page=1
+Authorization: Bearer {{token}}
+
+### Consultar un envío
+GET {{host}}/api/v0/envios/1/
+Authorization: Bearer {{token}}
+
+### Crear envío (201)
+POST {{host}}/api/v0/envios/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"numero_envio": "ENV-HTTP-001", "sucursal_origen": 1, "sucursal_destino": 2, "paquete": 1, "prioridad": "alta"}
+
+### Datos inválidos (400)
+POST {{host}}/api/v0/envios/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"numero_envio": "", "sucursal_origen": 1, "sucursal_destino": 1, "progreso": 150}
+
+### Actualizar parcialmente (PATCH)
+PATCH {{host}}/api/v0/envios/1/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"prioridad": "urgente"}
+
+### Eliminar (204 administrador / 403 operador)
+DELETE {{host}}/api/v0/envios/1/
+Authorization: Bearer {{token}}
+
+### Sin token (401)
+GET {{host}}/api/v0/envios/
+
+
+################# API de integración /api/v1/ (lo que usa Tarjeta) #################
+
+# @name tokenTarjeta
+POST {{host}}/api/v1/auth/token/
+Content-Type: application/json
+
+{"username": "tarjeta_beatpay", "password": "CAMBIAR"}
+
+###
+@tokenv1 = {{tokenTarjeta.response.body.access}}
+
+### 1. Cobros pendientes
+GET {{host}}/api/v1/cobros-pendientes/
+Authorization: Bearer {{tokenv1}}
+
+### 2. Registrar pago de un envío (use envio_id y monto de un cobro pendiente)
+POST {{host}}/api/v1/pagos-servicio/
+Authorization: Bearer {{tokenv1}}
+Content-Type: application/json
+
+{"envio_id": 99, "monto": 44200, "id_transferencia": "45", "cuenta_origen": "8"}
+
+### 3. Seguimiento de un envío
+GET {{host}}/api/v1/envios/99/seguimiento/
+Authorization: Bearer {{tokenv1}}
+
+### 4. Tarifa estimada
+GET {{host}}/api/v1/tarifas/?peso=5&prioridad=alta
+Authorization: Bearer {{tokenv1}}
