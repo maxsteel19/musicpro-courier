@@ -2,7 +2,7 @@
 
 - Usuarios internos (operadores y administradores): usan /api/v0/.
 - Usuarios de servicio de otros sistemas (grupo ``sistemas_externos``):
-  solo pueden usar /api/v1/. Así, la credencial entregada al compañero
+  solo pueden usar /api/v1/. Así, la credencial entregada a otro sistema
   no sirve para modificar los envíos desde la API interna.
 - Eliminar registros queda reservado a los administradores.
 """

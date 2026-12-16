@@ -1,9 +1,9 @@
 """Crea (o reinicia) el usuario de servicio que usa otro sistema para llamar a /api/v1/.
 
 Uso:
-    python manage.py crear_usuario_integracion tarjeta_beatpay
+    python manage.py crear_usuario_integracion sistema_externo
 
-Imprime una contraseña aleatoria que se entrega al compañero por un canal
+Imprime una contraseña aleatoria que se entrega al otro sistema por un canal
 privado (nunca se sube a GitHub). El usuario queda en el grupo
 ``sistemas_externos``: puede usar /api/v1/ pero no /api/v0/ ni el panel web.
 """
@@ -19,7 +19,7 @@ class Command(BaseCommand):
     help = 'Crea o reinicia el usuario de servicio de un sistema externo (grupo sistemas_externos).'
 
     def add_arguments(self, parser):
-        parser.add_argument('usuario', help='Nombre del usuario de servicio, por ejemplo tarjeta_beatpay.')
+        parser.add_argument('usuario', help='Nombre del usuario de servicio, por ejemplo sistema_externo.')
         parser.add_argument('--password', help='Contraseña a usar. Si se omite se genera una aleatoria.')
 
     def handle(self, *args, **opciones):
@@ -36,5 +36,5 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f'Usuario de servicio {"creado" if creado else "actualizado"}: {usuario.username}'))
         self.stdout.write(f'Contraseña: {clave}')
-        self.stdout.write('Entréguela al compañero por un canal privado. Con ella obtiene su JWT en '
+        self.stdout.write('Entréguela por un canal privado a quien usará la API. Con ella obtiene su JWT en '
                           'POST /api/v1/auth/token/ y llama a los servicios con "Authorization: Bearer <access>".')

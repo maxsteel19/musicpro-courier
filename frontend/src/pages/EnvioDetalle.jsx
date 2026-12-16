@@ -71,7 +71,7 @@ export default function EnvioDetalle() {
           {fila('Viaje', envio.viaje_codigo)}
           {fila('Prioridad', envio.prioridad_display)}
           {fila('Costo', clp(envio.costo))}
-          {fila('Pago (Tarjeta)', envio.pagado ? '✅ Pagado' : 'Pendiente')}
+          {fila('Pago', envio.pagado ? '✅ Pagado' : 'Pendiente')}
           {fila('Creado por', envio.creado_por)}
         </div>
         <div className="tarjeta">

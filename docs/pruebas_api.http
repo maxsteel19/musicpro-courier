@@ -55,16 +55,16 @@ Authorization: Bearer {{token}}
 GET {{host}}/api/v0/envios/
 
 
-################# API de integración /api/v1/ (lo que usa Tarjeta) #################
+############ API de integración /api/v1/ (servicios que publica Courier) ############
 
-# @name tokenTarjeta
+# @name tokenExterno
 POST {{host}}/api/v1/auth/token/
 Content-Type: application/json
 
-{"username": "tarjeta_beatpay", "password": "CAMBIAR"}
+{"username": "sistema_externo", "password": "CAMBIAR"}
 
 ###
-@tokenv1 = {{tokenTarjeta.response.body.access}}
+@tokenv1 = {{tokenExterno.response.body.access}}
 
 ### 1. Cobros pendientes
 GET {{host}}/api/v1/cobros-pendientes/
@@ -84,3 +84,21 @@ Authorization: Bearer {{tokenv1}}
 ### 4. Tarifa estimada
 GET {{host}}/api/v1/tarifas/?peso=5&prioridad=alta
 Authorization: Bearer {{tokenv1}}
+
+
+########## MICRO-STORE del profesor (lo que consume Courier, API sin credenciales) ##########
+@microstore = http://10.38.1.41:5001
+
+### Catálogo de productos
+GET {{microstore}}/api/v1/products/
+Accept: application/json
+
+### Crear un pedido (201: la respuesta trae tracking_code)
+POST {{microstore}}/api/v1/orders/
+Content-Type: application/json
+
+{"items": [{"product_id": 6, "quantity": 3}]}
+
+### Seguimiento de un pedido (cambie el código por el que entregó el POST)
+GET {{microstore}}/api/v1/orders/2c032102-e232-4f97-887c-41b227d63ed2/
+Accept: application/json

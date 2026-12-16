@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 SALIDA = Path(__file__).with_name('E4_Documentacion_APIs_MusicPro_Courier.xlsx')
 COURIER_BACK = 'Music Pro Courier (Transporte) — Backend Django'
 COURIER_FRONT = 'Music Pro Courier — Frontend React'
-TARJETA = 'BeatPay Virtual (Tarjeta) — Backend Django'
+EXTERNOS = 'Sistemas externos (profesor u otro proyecto)'
 
 # Textos que se repiten en varias filas.
 SIN_TOKEN = 'Sin token (credenciales)'
@@ -107,7 +107,7 @@ def main():
          '{"id":301,"estado":"entregado","estado_display":"Entregado","progreso":100,"fecha_entrega_real":"2026-12-14T00:40:12-03:00",…}',
          OK_200, 'Botón "Marcar entregado": fija progreso 100 % y fecha de entrega.'),
         (7, 'DELETE', URL_ENVIO_301, 'Eliminar envío', 'ID de ruta: 301', 'JWT Bearer (administrador)', 'Sin cuerpo',
-         '204 No Content / 403 / 409', 'Solo administradores (403 para operadores). Un envío ya pagado por Tarjeta no se elimina (409).'),
+         '204 No Content / 403 / 409', 'Solo administradores (403 para operadores). Un envío ya pagado (informado por un sistema externo) no se elimina (409).'),
         (8, 'GET', '/api/v0/auth/me/', 'Identificar usuario autenticado', SIN_BODY, JWT,
          '{"id":2,"username":"operador","nombre":"operador","email":"op@musicpro.cl","rol":"operador"}', OK_200, 'Muestra usuario y rol en la barra superior.'),
         (9, 'POST', '/api/v0/auth/refresh/', 'Renovar el access token', '{"refresh":"<refresh>"}', 'Refresh token',
@@ -144,16 +144,16 @@ def main():
 
     # ------------------------------------------------------------------ v1 proveedor
     prov = [
-        (1, 'POST', '/api/v1/auth/token/', 'Obtener JWT del usuario de servicio', '{"username":"tarjeta_beatpay","password":"••••"}', SIN_TOKEN,
-         '{"access":"<jwt>","refresh":"<refresh>","usuario":{"username":"tarjeta_beatpay","rol":"sistema_externo"}}', OK_200_401,
-         'Usuario creado con: python manage.py crear_usuario_integracion tarjeta_beatpay (grupo sistemas_externos).'),
-        (2, 'GET', '/api/v1/cobros-pendientes/', 'Entregar los envíos entregados que Tarjeta debe pagar', 'Opcional: ?desde=AAAA-MM-DD', JWT,
+        (1, 'POST', '/api/v1/auth/token/', 'Obtener JWT del usuario de servicio', '{"username":"sistema_externo","password":"••••"}', SIN_TOKEN,
+         '{"access":"<jwt>","refresh":"<refresh>","usuario":{"username":"sistema_externo","rol":"sistema_externo"}}', OK_200_401,
+         'Usuario creado con: python manage.py crear_usuario_integracion sistema_externo (grupo sistemas_externos).'),
+        (2, 'GET', '/api/v1/cobros-pendientes/', 'Entregar los envíos entregados que un sistema externo debe pagar', 'Opcional: ?desde=AAAA-MM-DD', JWT,
          '{"cantidad":170,"total":4810100,"moneda":"CLP","cobros":[{"envio_id":99,"numero_envio":"ENV-2026-0099","descripcion":"Violín Stentor Student II","origen":"Music Pro - Sede Principal","destino":"Music Pro - Sucursal La Serena","prioridad":"baja","fecha_entrega_real":"2025-10-20T15:17:36-03:00","monto":44200,"moneda":"CLP"}]}',
          OK_200, 'Consulta ORM: Envio entregado, sin PagoServicio y con costo > 0.'),
-        (3, 'POST', '/api/v1/pagos-servicio/', 'Registrar el pago de un envío hecho en Tarjeta',
+        (3, 'POST', '/api/v1/pagos-servicio/', 'Registrar el pago de un envío hecho en otro sistema',
          '{"envio_id":99,"monto":44200,"id_transferencia":"45","cuenta_origen":"8"}', JWT,
          '{"pago_id":1,"envio_id":99,"numero_envio":"ENV-2026-0099","monto":44200,"id_transferencia":"45","cuenta_origen":"8","estado_pago":"pagado","fecha":"2026-12-14T00:42:36-03:00"}',
-         '201 Created / 400 / 404 / 409', 'Crea PagoServicio. Valida monto = costo, envío entregado, sin pago previo e ID de transferencia único. Se ve en la pantalla "Integración Tarjeta".'),
+         '201 Created / 400 / 404 / 409', 'Crea PagoServicio. Valida monto = costo, envío entregado, sin pago previo e ID de transferencia único. Se ve en la pantalla "API publicada (v1)".'),
         (4, 'GET', '/api/v1/envios/99/seguimiento/', 'Entregar el seguimiento de un envío', 'ID de ruta: 99', JWT,
          '{"envio_id":99,"numero_envio":"ENV-2026-0099","estado":"entregado","progreso":100,"origen":"Music Pro - Sede Principal","destino":"Music Pro - Sucursal La Serena","viaje":{"codigo":"VJ-0152","estado":"finalizado","vehiculo":"PWRF-77","conductor":"Celeste Gómez Olivares"},"incidencias":[],"costo":44200,"pagado":true,"id_transferencia":"45"}',
          '200 OK / 404', 'Une envío, viaje, vehículo, conductor, incidencias y pago con el ORM.'),
@@ -161,31 +161,11 @@ def main():
          '{"peso_kg":5.0,"prioridad":"alta","tarifa_base":4990,"valor_por_kg":700,"recargo_porcentaje":20,"total":10190,"moneda":"CLP"}',
          '200 OK / 400', 'Misma fórmula con la que se calcula Envio.costo (courier/tarifas.py).'),
     ]
-    hoja(libro, 'API v1 - Proveedor', 'Servicios que Music Pro Courier PUBLICA para Tarjeta (mínimo 3: se publican 4 más el login).',
+    hoja(libro, 'API v1 - Proveedor', 'Servicios que Music Pro Courier PUBLICA para otros sistemas (mínimo 3: se publican 4 más el login).',
          COLUMNAS_API, ANCHOS_API,
-         [(n, COURIER_BACK, TARJETA, 'v1 (externa)', m, e, p, j, a, r, c, f, 'Funcional (pendiente prueba en red con el compañero)')
+         [(n, COURIER_BACK, EXTERNOS, 'v1 (externa)', m, e, p, j, a, r, c, f,
+           'Funcional (pruebas automáticas; responde 401 sin token también por la IP del equipo)')
           for n, m, e, p, j, a, r, c, f in prov])
-
-    # ------------------------------------------------------------------ v1 cliente
-    cli = [
-        (1, 'POST', '/api/v0/auth/login/ (de Tarjeta)', 'Obtener JWT en BeatPay con el usuario de servicio de Courier',
-         '{"username":"<TARJETA_API_USUARIO>","password":"<TARJETA_API_CLAVE>"}', SIN_TOKEN, '{"access":"<jwt>","refresh":"<refresh>","usuario":{…}}', OK_200,
-         'ClienteTarjeta guarda el token en caché 10 min y lo renueva si Tarjeta responde 401.'),
-        (2, 'GET', '/api/v1/cuentas/propia/', 'Consultar la cuenta de Music Pro Courier en BeatPay', SIN_BODY, JWT,
-         '{"id":3,"titular":"Music Pro Courier","estado":"Activa","tipo":"Cuenta de ahorro","numero_cuenta":3}', OK_200,
-         'Pantalla "Integración Tarjeta": muestra la cuenta y usa su id como cuenta_origen al pagar.'),
-        (3, 'GET', '/api/v1/cuentas/propia/saldo/', 'Consultar el saldo disponible', SIN_BODY, JWT,
-         '{"id":3,"saldo_disponible":250000,"moneda":"CLP","estado":"Activa"}', OK_200,
-         'Muestra el saldo y, antes de pagar, bloquea la transferencia si el saldo no alcanza.'),
-        (4, 'POST', '/api/v1/transferencias/', 'Pagar a otra cuenta (p. ej. transportista externo por un viaje)',
-         '{"cuenta_origen":3,"cuenta_destino":7,"monto":35000,"descripcion":"Pago a transportista externo por viaje Santiago - Temuco","identificador_externo":"MPC-20261214004413-B7EA1B"}',
-         JWT, '{"id":101,"estado":"Completado","monto":35000,"identificador_externo":"MPC-20261214004413-B7EA1B"}', '201 Created',
-         'Guarda TransferenciaTarjeta (completada / rechazada / error) asociada al viaje y la muestra en la pantalla.'),
-    ]
-    hoja(libro, 'API v1 - Cliente', 'Servicios de Tarjeta que Music Pro Courier CONSUME desde su Django con requests (mínimo 3).',
-         COLUMNAS_API, ANCHOS_API,
-         [(n, TARJETA, COURIER_BACK, 'v1 (externa)', m, e, p, j, a, r, c, f, 'En prueba (probado con simulador; pendiente con el servidor del compañero)')
-          for n, m, e, p, j, a, r, c, f in cli])
 
     # ------------------------------------------------------------------ v1 cliente MICRO-STORE
     microstore = [
@@ -216,17 +196,11 @@ def main():
         ('I01', 'Proveedor', 'Sin token', GET_COBROS_V1, '401', 'Rechaza la solicitud', 'OK', 'test_sin_token_401'),
         ('I02', 'Proveedor', 'Usuario interno usa v1', GET_COBROS_V1, '403', 'Solo sistemas externos', 'OK', 'test_operador_interno_no_usa_api_de_integracion_403'),
         ('I03', 'Proveedor', 'Cobros pendientes', GET_COBROS_V1, '200', 'Lista con monto y total', 'OK', 'test_cobros_pendientes_lista_entregados_sin_pago'),
-        ('I04', 'Proveedor', 'Pago válido', POST_PAGOS_V1, '201', 'Envío queda pagado y sale de cobros', 'OK', 'test_registrar_pago · 10_integracion_tarjeta_v1.png'),
+        ('I04', 'Proveedor', 'Pago válido', POST_PAGOS_V1, '201', 'Envío queda pagado y sale de cobros', 'OK', 'test_registrar_pago · test_muestra_servicios_cobros_y_pagos'),
         ('I05', 'Proveedor', 'Pago duplicado', POST_PAGOS_V1, '409 / 400', 'No se paga dos veces', 'OK', 'test_pago_duplicado_409'),
         ('I06', 'Proveedor', 'Monto incorrecto', POST_PAGOS_V1, '400', 'Indica el monto exacto', 'OK', 'test_pago_con_monto_distinto_400'),
         ('I07', 'Proveedor', 'Seguimiento', 'GET /api/v1/envios/{id}/seguimiento/', '200 / 404', 'Estado, viaje e incidencias', 'OK', 'test_seguimiento'),
         ('I08', 'Proveedor', 'Tarifa', 'GET /api/v1/tarifas/', '200 / 400', 'Costo estimado', 'OK', 'test_tarifas'),
-        ('I09', 'Cliente', 'Pago desde BeatPay', 'GET cuenta + GET saldo + POST transferencias', '201', 'Transferencia completada con ID de Tarjeta', 'OK (simulador)', 'test_pago_exitoso_usa_los_tres_servicios · 10_integracion_tarjeta_v1.png'),
-        ('I10', 'Cliente', 'Saldo insuficiente', 'GET saldo', '200', 'No se envía la transferencia', 'OK (simulador)', 'test_saldo_insuficiente_no_transfiere'),
-        ('I11', 'Cliente', 'Token vencido en Tarjeta', 'GET saldo', '401 → 200', 'Renueva el token y reintenta una vez', 'OK', 'test_token_vencido_se_renueva_y_reintenta'),
-        ('I12', 'Cliente', 'Tarjeta niega permiso', 'GET cuenta', '403', 'Mensaje de permiso denegado', 'OK', 'test_403_y_404'),
-        ('I13', 'Cliente', 'Servidor del compañero apagado', 'cualquiera', '— (502/504)', 'Mensaje con la IP configurada, sin caerse', 'OK', 'test_servidor_apagado_o_lento'),
-        ('I14', 'Ambos', 'Prueba en red con el compañero', 'Todos los servicios v1', '—', 'Flujo completo entre ambos equipos', 'Pendiente', 'Completar el día de la prueba'),
         ('M01', 'Cliente MICRO-STORE', 'Catálogo', 'GET /api/v1/products/', '200', 'La pantalla muestra los 30 productos', 'OK (en vivo)',
          f'Servidor del profesor {URL_MICROSTORE} · test_productos_sin_credenciales_y_precio_entero'),
         ('M02', 'Cliente MICRO-STORE', 'Crear pedido', POST_PEDIDOS_MS, '201', 'Mensaje con el código de seguimiento', 'OK (en vivo)',
@@ -244,35 +218,35 @@ def main():
         ('M07', 'Cliente MICRO-STORE', 'Servidor del profesor apagado', 'cualquiera', '— (502/504)',
          'Mensaje con la IP configurada, sin caerse', 'OK', 'test_servidor_apagado · test_servidor_del_profesor_apagado'),
     ]
-    hoja(libro, 'Pruebas v1', 'Integración entre sistemas. Los casos de cliente Tarjeta se probaron con un simulador de su API; '
-                              'los de MICRO-STORE (M01–M07), contra el servidor del profesor.',
+    hoja(libro, 'Pruebas v1', 'Integración entre sistemas. I01–I08: servicios que publica Courier (pruebas automáticas). '
+                              'M01–M07: consumo de MICRO-STORE, contra el servidor del profesor.',
          ['ID', 'Rol', 'Caso', 'Endpoint', 'HTTP esperado', 'Resultado esperado', 'Estado real', 'Evidencia'],
          [6, 11, 30, 42, 12, 40, 16, 60], pruebas_v1)
 
-    hoja(libro, 'Configuración red', 'Pasos para conectar ambos proyectos el día de la prueba.',
+    hoja(libro, 'Configuración red', 'Pasos para conectar Music Pro Courier con el servidor del profesor el día de la prueba.',
          ['Paso', 'Qué hacer', 'Dónde / comando'], [6, 60, 70], [
-             (1, 'Conectarse a la misma red que el compañero.', 'Wi-Fi o red del laboratorio'),
-             (2, 'Ver la IP propia para entregarla al compañero.', 'ipconfig (Windows) o pantalla "Integración Tarjeta" del panel'),
+             (1, 'Conectarse a la misma red que el servidor del profesor.', 'Red cableada del laboratorio (la Wi-Fi puede aislar los equipos)'),
+             (2, 'Ver la IP propia para entregarla a quien consuma los servicios publicados.',
+              'ipconfig (Windows) o pantalla "API publicada (v1)" del panel'),
              (3, 'Permitir conexiones de otros equipos.', '.env → DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<mi IP>'),
              (4, 'Levantar Django escuchando en la red (no solo localhost).', 'python manage.py runserver 0.0.0.0:8000'),
              (5, 'Permitir el puerto en el firewall de Windows.',
               'Permitir "Python" en redes privadas o abrir el puerto 8000 (en el laboratorio: regla '
               '"MusicPro Courier Django 8000", TCP 8000 desde 10.38.0.0/16)'),
-             (6, 'Crear el usuario de servicio para el compañero y entregarle la clave en privado.', 'python manage.py crear_usuario_integracion tarjeta_beatpay'),
-             (7, 'Configurar la URL y credenciales de Tarjeta que entrega el compañero.', '.env → TARJETA_API_URL=http://<IP compañero>:8000, TARJETA_API_USUARIO, TARJETA_API_CLAVE'),
-             (8, 'Reiniciar Django y abrir "Integración Tarjeta": debe mostrar cuenta y saldo.', 'http://127.0.0.1:8000/integracion/tarjeta/'),
-             (9, 'Probar los servicios publicados con EchoAPI / REST Client.', 'docs/pruebas_api.http'),
-             (10, 'Configurar la URL del servidor del profesor (MICRO-STORE, sin credenciales).',
+             (6, 'Configurar la URL del servidor del profesor (MICRO-STORE, sin credenciales).',
               f'.env → MICROSTORE_API_URL={URL_MICROSTORE}'),
-             (11, 'Reiniciar Django y abrir "MICRO-STORE (profesor)": muestra los productos, crea pedidos y consulta su seguimiento.',
+             (7, 'Reiniciar Django y abrir "MICRO-STORE (profesor)": muestra los productos, crea pedidos y consulta su seguimiento.',
               'http://127.0.0.1:8000/integracion/microstore/'),
+             (8, 'Si el profesor u otro sistema consumirá los servicios publicados, crear su usuario de servicio y entregar la clave en privado.',
+              'python manage.py crear_usuario_integracion sistema_externo'),
+             (9, 'Probar los servicios publicados y los de MICRO-STORE con EchoAPI / REST Client.', 'docs/pruebas_api.http'),
          ])
 
     hoja(libro, 'Uso de IA', 'Registro del uso de inteligencia artificial como apoyo al desarrollo.',
          ['N.º', 'Tarea', 'Herramienta', 'Recomendación obtenida', 'Decisión / cómo se verificó'], [5, 34, 16, 60, 60], [
-             (1, 'Análisis de la pauta y del repositorio del compañero', HERRAMIENTA_IA,
-              'Resumen de requisitos (v0, v1, React, Excel) y revisión de los servicios v1 publicados por BeatPay.',
-              'Se definió el contrato: Courier consume cuenta, saldo y transferencias; publica cobros, pagos, seguimiento y tarifas.'),
+             (1, 'Análisis de la pauta', HERRAMIENTA_IA,
+              'Resumen de requisitos (v0, v1, React, Excel) y diseño de los servicios v1 que Courier publica.',
+              'Se definieron los servicios publicados: cobros pendientes, pagos, seguimiento y tarifas.'),
              (2, 'Configuración de DRF + JWT', HERRAMIENTA_IA,
               'Usar simplejwt con access corto (15 min), refresh con rotación y lista negra, JSON por defecto y manejador de errores sin detalles técnicos.',
               'Aceptada. Verificado con pruebas de token expirado, refresh rotado y logout.'),
@@ -282,33 +256,35 @@ def main():
              (4, 'Permisos entre sistemas', HERRAMIENTA_IA,
               'Separar usuarios de servicio (grupo sistemas_externos): solo usan /api/v1/, no /api/v0/ ni el panel web; eliminar solo administradores.',
               'Aceptada. Pruebas 403 en v0 y v1 y bloqueo del panel web.'),
-             (5, 'Cliente requests hacia Tarjeta', HERRAMIENTA_IA,
-              'Timeout, URL en .env, caché del token, reintento único ante 401 y mensajes claros ante caídas.',
-              'Aceptada. Pruebas con sesión simulada y con un simulador HTTP de la API de BeatPay.'),
-             (6, 'Frontend React', HERRAMIENTA_IA,
+             (5, 'Frontend React', HERRAMIENTA_IA,
               'Renovar el token automáticamente y manejar 400/401/403/404/500 según la tabla de la pauta.',
               'Aceptada. Recorrido en navegador con capturas en docs/evidencias/.'),
-             (7, 'Revisión del código del compañero', HERRAMIENTA_IA,
-              'Detectó que su auditoría usa campos inexistentes (endpoint, metodo_http) en core.Auditoria, lo que provocaría error 500 en el login y en varios servicios v1.',
-              'Informado al compañero para que lo corrija antes de la prueba.'),
-             (8, 'Instalación en el PC del laboratorio', HERRAMIENTA_IA,
+             (6, 'Correcciones de SonarCloud', HERRAMIENTA_IA,
+              'Guardar los tokens de React solo en memoria (no en sessionStorage), obtener la IP local desde el sistema operativo '
+              'en vez de una IP fija y corregir los avisos de confiabilidad (botones, promesas).',
+              'Aceptada. Quality Gate de SonarCloud aprobada; el costo es volver a iniciar sesión al recargar con F5.'),
+             (7, 'Instalación en el PC del laboratorio', HERRAMIENTA_IA,
               'Revisar Python 3.12, Node y Git; crear el entorno virtual, el .env con SQLite y ambas IP, y una regla de '
               'firewall para el puerto 8000.',
               'Aceptada. Verificado: /api/v1/cobros-pendientes/ responde 401 por localhost y por la IP del equipo.'),
-             (9, 'Análisis de la API MICRO-STORE del profesor', HERRAMIENTA_IA,
+             (8, 'Análisis de la API MICRO-STORE del profesor', HERRAMIENTA_IA,
               'Identificar sus servicios (/api/v1/products/, /api/v1/orders/, /api/v1/orders/<código>/) con solicitudes '
               'GET/OPTIONS y pedidos vacíos que la API rechaza (400), sin crear datos, y contrastarlos con la guía de '
               'clases micro-store.',
               'Se confirmó que la API no usa JWT y que el código de seguimiento llega en tracking_code.'),
-             (10, 'Cliente y pantalla MICRO-STORE', HERRAMIENTA_IA,
+             (9, 'Cliente y pantalla MICRO-STORE', HERRAMIENTA_IA,
               'Cliente separado (api/clientes/microstore.py) con la URL en .env, timeout, validación previa de productos '
               'y cantidades y mensajes de error de la API ("detail"); pantalla solo para administradores con registro '
               'en la bitácora de auditoría.',
               f'Aceptada. 18 pruebas automáticas y pedido real {CODIGO_MS} creado y consultado en el servidor del profesor.'),
+             (10, 'Cambio de integración: del compañero al profesor', HERRAMIENTA_IA,
+              'Retirar el cliente de BeatPay (código, pantalla, modelo de transferencias y documentación) y mantener los 4 '
+              'servicios publicados en /api/v1/ como genéricos, porque la pauta exige publicar al menos 3.',
+              'Aceptada. 157 pruebas automáticas OK; la migración 0006 elimina la tabla de transferencias.'),
              (11, 'Revisión contra la pauta y la escala de apreciación', HERRAMIENTA_IA,
-              'La API de MICRO-STORE es abierta (sin JWT), por lo que no reemplaza la integración con JWT Bearer que la '
-              'pauta pide con el compañero.',
-              'Se documentan ambas integraciones: BeatPay (con JWT) y MICRO-STORE (abierta).'),
+              'La API de MICRO-STORE es abierta (sin JWT), mientras la pauta pide JWT Bearer en la integración.',
+              'JWT se mantiene en /api/v0/ y en los servicios publicados /api/v1/ (401 sin token, 403 sin permiso); '
+              'el consumo de MICRO-STORE es sin credenciales porque así lo define el servidor del profesor.'),
          ])
 
     libro.save(SALIDA)

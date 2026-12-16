@@ -24,7 +24,7 @@ class CobroPendienteSerializer(serializers.ModelSerializer):
 
 
 class PagoServicioEntradaSerializer(serializers.Serializer):
-    """JSON que envía Tarjeta para informar el pago de un envío."""
+    """JSON que envía un sistema externo para informar el pago de un envío."""
 
     envio_id = serializers.IntegerField(required=False, min_value=1)
     numero_envio = serializers.CharField(required=False, max_length=50)

@@ -1,7 +1,7 @@
 """Rutas de la API REST.
 
 - ``/api/v0/``: API interna (frontend React de Music Pro Courier).
-- ``/api/v1/``: API de integración con otros sistemas (Tarjeta / BeatPay).
+- ``/api/v1/``: API de integración con otros sistemas (servicios publicados).
 """
 from django.urls import include, path
 

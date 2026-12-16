@@ -75,8 +75,8 @@ urlpatterns = [
     path('usuarios/<int:pk>/desbloquear/', views.usuario_desbloquear, name='usuario_desbloquear'),
     path('auditoria/', views.auditoria_lista, name='auditoria'),
 
-    # Evaluación 4: integración /api/v1/ con Tarjeta (BeatPay Virtual)
-    path('integracion/tarjeta/', views.integracion_tarjeta, name='integracion_tarjeta'),
+    # Evaluación 4: servicios publicados en /api/v1/ (rol Proveedor)
+    path('integracion/api-v1/', views.integracion_proveedor, name='integracion_proveedor'),
     # Integración /api/v1/ con MICRO-STORE (API del profesor)
     path('integracion/microstore/', views.integracion_microstore, name='integracion_microstore'),
     path('usuarios/<int:pk>/eliminar/', views.usuario_eliminar, name='usuario_eliminar'),
