@@ -27,6 +27,18 @@ GET_COBROS_V1 = 'GET /api/v1/cobros-pendientes/'
 POST_PAGOS_V1 = 'POST /api/v1/pagos-servicio/'
 HERRAMIENTA_IA = 'Claude Code'
 
+# Integración con MICRO-STORE (servidor del profesor, API abierta sin JWT).
+MICROSTORE = 'MICRO-STORE (profesor) — Backend Django'
+URL_MICROSTORE = 'http://10.38.1.41:5001'
+SIN_AUTH_MS = 'Sin autenticación (API abierta del profesor)'
+CODIGO_MS = '2c032102-e232-4f97-887c-41b227d63ed2'
+POST_PEDIDOS_MS = 'POST /api/v1/orders/'
+# Respuesta real del pedido creado desde Courier el 14-12-2026 (POST y GET de seguimiento devuelven lo mismo).
+JSON_PEDIDO_MS = ('{"tracking_code":"' + CODIGO_MS + '","tracking_url":"/api/v1/orders/' + CODIGO_MS + '/",'
+                  '"status":"preparing","status_label":"Preparing","updated_at":"2026-12-14T18:06:02.435123+00:00",'
+                  '"items":[{"product_id":6,"name":"Samsung Galaxy S24","quantity":3,"unit_price":"165000",'
+                  '"subtotal":"495000"}],"currency":"CLP","total":"495000"}')
+
 ROJO = PatternFill('solid', fgColor='C8102E')
 GRIS = PatternFill('solid', fgColor='F2F2F2')
 VERDE = PatternFill('solid', fgColor='E2F0D9')
@@ -175,6 +187,31 @@ def main():
          [(n, TARJETA, COURIER_BACK, 'v1 (externa)', m, e, p, j, a, r, c, f, 'En prueba (probado con simulador; pendiente con el servidor del compañero)')
           for n, m, e, p, j, a, r, c, f in cli])
 
+    # ------------------------------------------------------------------ v1 cliente MICRO-STORE
+    microstore = [
+        (1, 'GET', '/api/v1/products/', 'Consultar el catálogo de productos de MICRO-STORE', SIN_BODY, SIN_AUTH_MS,
+         '[{"id":30,"sku":"MS-030","name":"Amazfit Reloj Bip 5","price":"40000","stock":71,"category":5,'
+         '"category_name":"Relojes y pulseras","supplier":14,"supplier_name":"Amazfit",…}]',
+         OK_200, 'ClienteMicroStore.productos(): la pantalla "MICRO-STORE (profesor)" muestra los 30 productos con '
+                 'categoría, proveedor, precio y stock, y una columna Cantidad para armar el pedido.',
+         f'Funcional (probado contra {URL_MICROSTORE})'),
+        (2, 'POST', '/api/v1/orders/', 'Crear un pedido con los productos y cantidades elegidas',
+         '{"items":[{"product_id":6,"quantity":3}]}', SIN_AUTH_MS, JSON_PEDIDO_MS, '201 Created / 400 / 404 / 409',
+         'ClienteMicroStore.crear_pedido(): valida 1–100 productos y cantidades de 1 a 1000 antes de enviar; muestra el '
+         'código de seguimiento, lo registra en la bitácora de auditoría y abre su seguimiento.',
+         'Funcional (pedido real creado el 14-12-2026)'),
+        (3, 'GET', f'/api/v1/orders/{CODIGO_MS}/', 'Consultar el estado de un pedido por su código de seguimiento',
+         f'Código de ruta: {CODIGO_MS}', SIN_AUTH_MS, JSON_PEDIDO_MS, '200 OK / 404',
+         'ClienteMicroStore.seguimiento(): la tarjeta "Seguimiento de pedido" muestra estado, productos y total.',
+         'Funcional (pedido real → 200; código inexistente → 404)'),
+    ]
+    hoja(libro, 'API v1 - MICRO-STORE',
+         f'Servicios de MICRO-STORE (servidor del profesor, {URL_MICROSTORE}) que Music Pro Courier CONSUME desde su '
+         'Django con requests. Su API es abierta: no usa JWT.',
+         COLUMNAS_API, ANCHOS_API,
+         [(n, MICROSTORE, COURIER_BACK, 'v1 (externa)', m, e, p, j, a, r, c, f, estado)
+          for n, m, e, p, j, a, r, c, f, estado in microstore])
+
     pruebas_v1 = [
         ('I01', 'Proveedor', 'Sin token', GET_COBROS_V1, '401', 'Rechaza la solicitud', 'OK', 'test_sin_token_401'),
         ('I02', 'Proveedor', 'Usuario interno usa v1', GET_COBROS_V1, '403', 'Solo sistemas externos', 'OK', 'test_operador_interno_no_usa_api_de_integracion_403'),
@@ -190,8 +227,25 @@ def main():
         ('I12', 'Cliente', 'Tarjeta niega permiso', 'GET cuenta', '403', 'Mensaje de permiso denegado', 'OK', 'test_403_y_404'),
         ('I13', 'Cliente', 'Servidor del compañero apagado', 'cualquiera', '— (502/504)', 'Mensaje con la IP configurada, sin caerse', 'OK', 'test_servidor_apagado_o_lento'),
         ('I14', 'Ambos', 'Prueba en red con el compañero', 'Todos los servicios v1', '—', 'Flujo completo entre ambos equipos', 'Pendiente', 'Completar el día de la prueba'),
+        ('M01', 'Cliente MICRO-STORE', 'Catálogo', 'GET /api/v1/products/', '200', 'La pantalla muestra los 30 productos', 'OK (en vivo)',
+         f'Servidor del profesor {URL_MICROSTORE} · test_productos_sin_credenciales_y_precio_entero'),
+        ('M02', 'Cliente MICRO-STORE', 'Crear pedido', POST_PEDIDOS_MS, '201', 'Mensaje con el código de seguimiento', 'OK (en vivo)',
+         f'Pedido {CODIGO_MS} (3 × Samsung Galaxy S24, total 495000 CLP) · test_crear_pedido_redirige_al_seguimiento'),
+        ('M03', 'Cliente MICRO-STORE', 'Pedido sin cantidades', POST_PEDIDOS_MS, '— (no se envía)',
+         'Mensaje "Indique la cantidad de al menos un producto"', 'OK',
+         'test_pedido_sin_cantidades_no_llama_al_servidor · test_crear_pedido_valida_antes_de_llamar'),
+        ('M04', 'Cliente MICRO-STORE', 'Producto inexistente', POST_PEDIDOS_MS, '404',
+         'Mensaje de MICRO-STORE: "Product 999999 was not found."', 'OK (en vivo)',
+         'Respuesta verificada contra el servidor del profesor · test_rechazo_muestra_detail'),
+        ('M05', 'Cliente MICRO-STORE', 'Seguimiento de pedido real', 'GET /api/v1/orders/{código}/', '200',
+         'Estado "Preparing", productos y total', 'OK (en vivo)', f'Pedido {CODIGO_MS} · test_seguimiento'),
+        ('M06', 'Cliente MICRO-STORE', 'Código inexistente', 'GET /api/v1/orders/{código}/', '404',
+         'Mensaje "Tracking code not found."', 'OK (en vivo)', 'test_seguimiento_no_encontrado'),
+        ('M07', 'Cliente MICRO-STORE', 'Servidor del profesor apagado', 'cualquiera', '— (502/504)',
+         'Mensaje con la IP configurada, sin caerse', 'OK', 'test_servidor_apagado · test_servidor_del_profesor_apagado'),
     ]
-    hoja(libro, 'Pruebas v1', 'Integración entre sistemas. Los casos de cliente se probaron con un simulador de la API de Tarjeta.',
+    hoja(libro, 'Pruebas v1', 'Integración entre sistemas. Los casos de cliente Tarjeta se probaron con un simulador de su API; '
+                              'los de MICRO-STORE (M01–M07), contra el servidor del profesor.',
          ['ID', 'Rol', 'Caso', 'Endpoint', 'HTTP esperado', 'Resultado esperado', 'Estado real', 'Evidencia'],
          [6, 11, 30, 42, 12, 40, 16, 60], pruebas_v1)
 
@@ -201,11 +255,17 @@ def main():
              (2, 'Ver la IP propia para entregarla al compañero.', 'ipconfig (Windows) o pantalla "Integración Tarjeta" del panel'),
              (3, 'Permitir conexiones de otros equipos.', '.env → DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<mi IP>'),
              (4, 'Levantar Django escuchando en la red (no solo localhost).', 'python manage.py runserver 0.0.0.0:8000'),
-             (5, 'Permitir el puerto en el firewall de Windows.', 'Permitir "Python" en redes privadas o abrir el puerto 8000'),
+             (5, 'Permitir el puerto en el firewall de Windows.',
+              'Permitir "Python" en redes privadas o abrir el puerto 8000 (en el laboratorio: regla '
+              '"MusicPro Courier Django 8000", TCP 8000 desde 10.38.0.0/16)'),
              (6, 'Crear el usuario de servicio para el compañero y entregarle la clave en privado.', 'python manage.py crear_usuario_integracion tarjeta_beatpay'),
              (7, 'Configurar la URL y credenciales de Tarjeta que entrega el compañero.', '.env → TARJETA_API_URL=http://<IP compañero>:8000, TARJETA_API_USUARIO, TARJETA_API_CLAVE'),
              (8, 'Reiniciar Django y abrir "Integración Tarjeta": debe mostrar cuenta y saldo.', 'http://127.0.0.1:8000/integracion/tarjeta/'),
              (9, 'Probar los servicios publicados con EchoAPI / REST Client.', 'docs/pruebas_api.http'),
+             (10, 'Configurar la URL del servidor del profesor (MICRO-STORE, sin credenciales).',
+              f'.env → MICROSTORE_API_URL={URL_MICROSTORE}'),
+             (11, 'Reiniciar Django y abrir "MICRO-STORE (profesor)": muestra los productos, crea pedidos y consulta su seguimiento.',
+              'http://127.0.0.1:8000/integracion/microstore/'),
          ])
 
     hoja(libro, 'Uso de IA', 'Registro del uso de inteligencia artificial como apoyo al desarrollo.',
@@ -231,6 +291,24 @@ def main():
              (7, 'Revisión del código del compañero', HERRAMIENTA_IA,
               'Detectó que su auditoría usa campos inexistentes (endpoint, metodo_http) en core.Auditoria, lo que provocaría error 500 en el login y en varios servicios v1.',
               'Informado al compañero para que lo corrija antes de la prueba.'),
+             (8, 'Instalación en el PC del laboratorio', HERRAMIENTA_IA,
+              'Revisar Python 3.12, Node y Git; crear el entorno virtual, el .env con SQLite y ambas IP, y una regla de '
+              'firewall para el puerto 8000.',
+              'Aceptada. Verificado: /api/v1/cobros-pendientes/ responde 401 por localhost y por la IP del equipo.'),
+             (9, 'Análisis de la API MICRO-STORE del profesor', HERRAMIENTA_IA,
+              'Identificar sus servicios (/api/v1/products/, /api/v1/orders/, /api/v1/orders/<código>/) con solicitudes '
+              'GET/OPTIONS y pedidos vacíos que la API rechaza (400), sin crear datos, y contrastarlos con la guía de '
+              'clases micro-store.',
+              'Se confirmó que la API no usa JWT y que el código de seguimiento llega en tracking_code.'),
+             (10, 'Cliente y pantalla MICRO-STORE', HERRAMIENTA_IA,
+              'Cliente separado (api/clientes/microstore.py) con la URL en .env, timeout, validación previa de productos '
+              'y cantidades y mensajes de error de la API ("detail"); pantalla solo para administradores con registro '
+              'en la bitácora de auditoría.',
+              f'Aceptada. 18 pruebas automáticas y pedido real {CODIGO_MS} creado y consultado en el servidor del profesor.'),
+             (11, 'Revisión contra la pauta y la escala de apreciación', HERRAMIENTA_IA,
+              'La API de MICRO-STORE es abierta (sin JWT), por lo que no reemplaza la integración con JWT Bearer que la '
+              'pauta pide con el compañero.',
+              'Se documentan ambas integraciones: BeatPay (con JWT) y MICRO-STORE (abierta).'),
          ])
 
     libro.save(SALIDA)

@@ -298,5 +298,12 @@ TARJETA_API_USUARIO = os.environ.get('TARJETA_API_USUARIO', '')
 TARJETA_API_CLAVE = os.environ.get('TARJETA_API_CLAVE', '')
 TARJETA_API_TIMEOUT = int(os.environ.get('TARJETA_API_TIMEOUT', 5))
 
+# ---------------------------------------------------------------------------
+# Integración /api/v1/ con MICRO-STORE (API del profesor, sin autenticación).
+# Courier actúa como Cliente: consulta productos y crea/sigue pedidos.
+# ---------------------------------------------------------------------------
+MICROSTORE_API_URL = os.environ.get('MICROSTORE_API_URL', '').rstrip('/')
+MICROSTORE_API_TIMEOUT = int(os.environ.get('MICROSTORE_API_TIMEOUT', 5))
+
 # Grupo de Django al que pertenecen los usuarios de servicio de otros sistemas.
 GRUPO_SISTEMAS_EXTERNOS = 'sistemas_externos'

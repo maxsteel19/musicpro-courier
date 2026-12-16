@@ -13,7 +13,7 @@ from .cuentas import (  # noqa: F401
     RecuperarPasswordEnviadoView, RecuperarPasswordListoView, RecuperarPasswordView, acuerdo_datos,
 )
 from .gestion import *  # noqa: F401,F403
-from .integracion import integracion_tarjeta  # noqa: F401
+from .integracion import integracion_microstore, integracion_tarjeta  # noqa: F401
 from .panel import api_envios, api_kpis, api_sucursales, dashboard, perfil, seguimiento  # noqa: F401
 from .publico import inicio, privacidad  # noqa: F401
 from .reportes import reporte_detalle, reportes_indice  # noqa: F401
