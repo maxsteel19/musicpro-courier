@@ -4,9 +4,9 @@ Sistema web en **Django + MySQL** para la logística de **Music Pro Tour** (env�
 
 - **API interna `/api/v0/`** con Django REST Framework y **JWT**: login, CRUD de envíos y permisos por rol.
 - **App React** (`frontend/`) que consume `/api/v0/`: login, listar, consultar, crear, editar y eliminar, con manejo de errores y de sesión expirada.
-- **API de integración `/api/v1/`** con el sistema **Tarjeta (BeatPay Virtual)** del compañero:
-  - como **Proveedor**, publica 4 servicios;
-  - como **Cliente**, consume 3 servicios de Tarjeta desde Django con `requests`.
+- **API de integración `/api/v1/`**:
+  - como **Proveedor**, publica 4 servicios protegidos con JWT para otros sistemas;
+  - como **Cliente**, consume desde Django con `requests` la API **MICRO-STORE del profesor**: productos, crear pedidos y seguimiento.
 - **Excel** con la documentación de endpoints, las pruebas y el registro del uso de IA: `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx`.
 
 > Las secciones de las evaluaciones 2 y 3 siguen más abajo.
@@ -19,7 +19,7 @@ Sistema web en **Django + MySQL** para la logística de **Music Pro Tour** (env�
 python -m venv venv
 venv\Scripts\activate            # Windows  (Linux/Mac: source venv/bin/activate)
 pip install -r requirements.txt
-copy .env.example .env           # complete la clave de MySQL y las variables TARJETA_API_*
+copy .env.example .env           # complete la base de datos (SQLite o MySQL) y MICROSTORE_API_URL
 python manage.py migrate
 python manage.py seed_courier    # datos de prueba
 python manage.py createsuperuser
@@ -38,7 +38,7 @@ npm run dev                      # http://localhost:5173
 ### Pruebas automáticas
 
 ```bash
-python manage.py test courier api    # 154 pruebas (con DB_ENGINE=sqlite no necesita MySQL)
+python manage.py test courier api    # 157 pruebas (con DB_ENGINE=sqlite no necesita MySQL)
 ```
 
 ## E4.2 API interna `/api/v0/` (React ⇄ Django)
@@ -70,48 +70,45 @@ python manage.py test courier api    # 154 pruebas (con DB_ENGINE=sqlite no nece
 - 404: "El envío solicitado no existe".
 - 500: un mensaje genérico.
 
-## E4.3 Integración `/api/v1/` con Tarjeta (BeatPay Virtual)
-
-Contrato completo para el compañero: [`docs/CONTRATO_INTEGRACION_TARJETA.md`](docs/CONTRATO_INTEGRACION_TARJETA.md).
+## E4.3 Integración `/api/v1/`
 
 **Rol Proveedor: Courier publica estos servicios** (exigen el JWT de un usuario del grupo `sistemas_externos`):
 
 | Método | Endpoint | Propósito |
 |---|---|---|
-| POST | `/api/v1/auth/token/` | JWT para el usuario de servicio de Tarjeta |
+| POST | `/api/v1/auth/token/` | JWT para el usuario de servicio |
 | GET | `/api/v1/cobros-pendientes/` | Envíos entregados sin pagar, con monto y total |
 | POST | `/api/v1/pagos-servicio/` | Registra el pago de un envío (valida monto, estado y duplicados) |
 | GET | `/api/v1/envios/<id>/seguimiento/` | Estado, viaje, vehículo, conductor, incidencias y pago |
 | GET | `/api/v1/tarifas/?peso=&prioridad=` | Costo estimado del envío |
 
-**Rol Cliente: Courier consume estos servicios de Tarjeta** (`api/clientes/tarjeta.py`):
+El usuario de servicio se crea con `python manage.py crear_usuario_integracion <usuario>`, que imprime una clave aleatoria para entregar en privado. En el panel, **Integración → API publicada (v1)** muestra:
+- la IP que se entrega;
+- los servicios publicados;
+- los cobros pendientes;
+- los pagos que otros sistemas registraron.
 
-| Método | Endpoint de Tarjeta | Uso real en Courier |
+**Rol Cliente: Courier consume la API MICRO-STORE del profesor** (`api/clientes/microstore.py`). Esa API es abierta: no pide credenciales.
+
+| Método | Endpoint de MICRO-STORE | Uso real en Courier |
 |---|---|---|
-| GET | `/api/v1/cuentas/propia/` | Cuenta de Courier en BeatPay (`cuenta_origen` de los pagos) |
-| GET | `/api/v1/cuentas/propia/saldo/` | Saldo; si no alcanza, el pago no se envía |
-| POST | `/api/v1/transferencias/` | Pago a un transportista externo por un viaje |
+| GET | `/api/v1/products/` | Catálogo con categoría, proveedor, precio y stock |
+| POST | `/api/v1/orders/` | Crear un pedido con los productos y cantidades elegidas (`{"items":[{"product_id":6,"quantity":3}]}`) |
+| GET | `/api/v1/orders/<código>/` | Seguimiento del pedido por su código |
 
-Todo se ve en el panel, en **Integración → Tarjeta (BeatPay)** (solo administradores):
-- la cuenta y el saldo en vivo;
-- el formulario de pago;
-- el historial de pagos enviados;
-- los pagos recibidos desde Tarjeta.
+Antes de enviar un pedido, el cliente valida que tenga entre 1 y 100 productos y que cada cantidad esté entre 1 y 1000. Muestra los errores de MICRO-STORE (`detail`) y avisa si el servidor no responde. Todo se ve en **Integración → MICRO-STORE (profesor)** (solo administradores); cada pedido queda en la bitácora de auditoría.
 
-### Día de la prueba: conectar con la IP del compañero
+### Día de la prueba: conectar por la red
 
 La guía completa para el PC de la universidad (instalación, red, firewall, orden de la defensa y problemas comunes) está en [`docs/GUIA_DIA_PRUEBA.md`](docs/GUIA_DIA_PRUEBA.md).
 
-1. Estar en la misma red y ver la IP propia: `ipconfig`, o la que muestra la pantalla de integración.
+1. Estar en la misma red del laboratorio y ver la IP propia: `ipconfig`, o la que muestra **API publicada (v1)**.
 2. En `.env`:
    - `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<mi IP>`
-   - `TARJETA_API_URL=http://<IP del compañero>:8000`
-   - `TARJETA_API_USUARIO` y `TARJETA_API_CLAVE`, con el usuario que él creó para Courier.
+   - `MICROSTORE_API_URL=http://10.38.1.41:5001` (servidor del profesor)
 3. Levantar Django escuchando en la red: `python manage.py runserver 0.0.0.0:8000`. Si Windows lo pide, permitir Python en el firewall para redes privadas.
-4. Crear el usuario para el compañero (`python manage.py crear_usuario_integracion tarjeta_beatpay`) y entregarle la clave en privado.
+4. Si el profesor (u otro sistema) va a consumir tus servicios, crear su usuario (`python manage.py crear_usuario_integracion <usuario>`) y entregarle la clave en privado.
 5. Probar los servicios con EchoAPI o REST Client usando [`docs/pruebas_api.http`](docs/pruebas_api.http).
-
-Para ensayar sin el compañero: `python herramientas/simulador_tarjeta.py` levanta una API falsa de Tarjeta en el puerto 8001.
 
 ## E4.4 Entregables y evidencias
 
@@ -122,7 +119,6 @@ Para ensayar sin el compañero: `python herramientas/simulador_tarjeta.py` levan
 | Excel de endpoints, pruebas, configuración de red y uso de IA | `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx` (se regenera con `python docs/generar_excel_apis.py`) |
 | Capturas de los flujos | `docs/evidencias/` |
 | Pruebas HTTP para EchoAPI | `docs/pruebas_api.http` |
-| Contrato con el compañero | `docs/CONTRATO_INTEGRACION_TARJETA.md` |
 
 ---
 

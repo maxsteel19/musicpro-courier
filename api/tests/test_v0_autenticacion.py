@@ -19,7 +19,7 @@ class LoginJWTTests(PruebaAPI):
 
     def test_rol_de_administrador_y_sistema_externo(self):
         self.assertEqual(self.token(self.admin)['usuario']['rol'], 'administrador')
-        self.assertEqual(self.token(self.sistema_tarjeta)['usuario']['rol'], 'sistema_externo')
+        self.assertEqual(self.token(self.sistema_externo)['usuario']['rol'], 'sistema_externo')
 
     def test_credenciales_incorrectas_responden_401(self):
         respuesta = self.api.post('/api/v0/auth/login/', {'username': 'operador', 'password': 'mala'}, format='json')

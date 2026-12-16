@@ -100,7 +100,7 @@ class EnviosCRUDTests(PruebaAPI):
         self.assertEqual(respuesta.status_code, 400)
 
     def test_sistema_externo_no_usa_api_interna_403(self):
-        self.autenticar(self.sistema_tarjeta)
+        self.autenticar(self.sistema_externo)
         self.assertEqual(self.api.get('/api/v0/envios/').status_code, 403)
 
     def test_catalogos(self):

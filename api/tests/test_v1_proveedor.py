@@ -16,7 +16,7 @@ class ProveedorV1Tests(PruebaAPI):
         Envio.objects.filter(pk=self.envio.pk).update(estado='entregado', costo=12000,
                                                       fecha_entrega_real=timezone.now())
         self.envio.refresh_from_db()
-        datos = self.api.post('/api/v1/auth/token/', {'username': 'tarjeta_beatpay',
+        datos = self.api.post('/api/v1/auth/token/', {'username': 'sistema_externo',
                                                        'password': 'ClaveSegura-2026!'}, format='json').json()
         self.api.credentials(HTTP_AUTHORIZATION=f'Bearer {datos["access"]}')
 
@@ -58,7 +58,7 @@ class ProveedorV1Tests(PruebaAPI):
         self.assertEqual(cuerpo['estado_pago'], 'pagado')
         self.assertEqual(cuerpo['numero_envio'], 'ENV-T-1')
         pago = PagoServicio.objects.get(pk=cuerpo['pago_id'])
-        self.assertEqual(pago.registrado_por, self.sistema_tarjeta)
+        self.assertEqual(pago.registrado_por, self.sistema_externo)
         self.assertTrue(RegistroAuditoria.objects.filter(modelo='Pago de servicio').exists())
         # Ya no aparece como cobro pendiente.
         self.assertEqual(self.api.get('/api/v1/cobros-pendientes/').json()['cantidad'], 0)
@@ -133,7 +133,7 @@ class ComandoUsuarioIntegracionTests(PruebaAPI):
 
 class UsuarioServicioSinPanelWebTests(PruebaAPI):
     def test_usuario_de_servicio_no_entra_al_panel(self):
-        self.client.force_login(self.sistema_tarjeta)
+        self.client.force_login(self.sistema_externo)
         respuesta = self.client.get('/panel/')
         self.assertRedirects(respuesta, '/cuentas/login/', fetch_redirect_response=False)
         self.assertNotIn('_auth_user_id', self.client.session)

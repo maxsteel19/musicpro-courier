@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load humanize_cl %}
+{% block content %}
+<div class="row g-3">
+    {# ---------------- Conexión ---------------- #}
+    <div class="col-12">
+        <div class="card-dark">
+            <div class="card-header"><i class="fas fa-network-wired me-2" style="color:var(--info);"></i>Conexión con MICRO-STORE</div>
+            <div class="card-body small">
+                {% if configurado %}
+                <div class="text-muted-custom">URL: <code>{{ url_microstore }}</code> · sin credenciales (la API del profesor es abierta) · Music Pro Courier actúa como <strong>Cliente</strong>.</div>
+                {% else %}
+                <div style="color:var(--warning);"><i class="fas fa-triangle-exclamation me-1"></i>Sin configurar. Complete <code>MICROSTORE_API_URL</code> en el archivo <code>.env</code> (por ejemplo <code>http://10.38.1.41:5001</code>) y reinicie el servidor.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Productos y pedido ---------------- #}
+    <div class="col-12">
+        <div class="card-dark">
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                <span><i class="fas fa-boxes-stacked me-2" style="color:var(--success);"></i>Productos de MICRO-STORE</span>
+                <span class="small text-muted-custom">En vivo con <code>GET /api/v1/products/</code> · el pedido se envía con <code>POST /api/v1/orders/</code></span>
+            </div>
+            {% if error_productos %}
+            <div class="card-body"><div class="alert alert-danger mb-0"><i class="fas fa-plug-circle-xmark me-1"></i>{{ error_productos }}</div></div>
+            {% elif productos %}
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="table-responsive">
+                    <table class="table table-dark-custom table-hover mb-0">
+                        <thead><tr><th>ID</th><th>SKU</th><th>Producto</th><th>Categoría</th><th>Proveedor</th><th class="text-end">Precio</th><th class="text-end">Stock</th><th style="width:120px;">Cantidad</th></tr></thead>
+                        <tbody>
+                        {% for p in productos %}
+                        <tr>
+                            <td>{{ p.id }}</td>
+                            <td><code>{{ p.sku|default:"—" }}</code></td>
+                            <td>{{ p.name }}</td>
+                            <td>{{ p.category_name|default:"—" }}</td>
+                            <td>{{ p.supplier_name|default:"—" }}</td>
+                            <td class="text-end">{{ p.price|clp }}</td>
+                            <td class="text-end">{{ p.stock|default:"0" }}</td>
+                            <td><input type="number" name="cantidad_{{ p.id }}" min="0" max="{{ max_cantidad }}" step="1" placeholder="0" class="form-control form-control-sm" aria-label="Cantidad de {{ p.name }}"></td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="form-text m-0">Indique la cantidad de uno o más productos (1 a {{ max_cantidad }} cada uno). MICRO-STORE valida el producto y la cantidad.</span>
+                    <button type="submit" class="btn btn-primary-custom"><i class="fas fa-cart-shopping me-1"></i>Crear pedido</button>
+                </div>
+            </form>
+            {% elif configurado %}
+            <div class="card-body"><p class="text-muted-custom mb-0">MICRO-STORE no devolvió productos.</p></div>
+            {% else %}
+            <div class="card-body"><p class="text-muted-custom mb-0">Configure la integración para ver los productos.</p></div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# ---------------- Seguimiento ---------------- #}
+    <div class="col-lg-7">
+        <div class="card-dark h-100">
+            <div class="card-header"><i class="fas fa-location-dot me-2" style="color:var(--primary);"></i>Seguimiento de pedido</div>
+            <div class="card-body small">
+                <form method="get" class="d-flex gap-2 mb-3">
+                    <input type="text" name="codigo" value="{{ codigo }}" maxlength="60" class="form-control" placeholder="Código de seguimiento" aria-label="Código de seguimiento" required>
+                    <button type="submit" class="btn btn-primary-custom" {% if not configurado %}disabled{% endif %}><i class="fas fa-magnifying-glass me-1"></i>Consultar</button>
+                </form>
+                {% if error_seguimiento %}
+                <div class="alert alert-danger mb-0"><i class="fas fa-circle-exclamation me-1"></i>{{ error_seguimiento }}</div>
+                {% elif seguimiento %}
+                {% for clave, valor in campos_seguimiento %}
+                <div class="d-flex justify-content-between gap-3 mb-1"><span class="text-muted-custom">{{ clave }}</span><span class="fw-semibold text-end">{% if valor is None or valor == "" %}—{% else %}{{ valor }}{% endif %}</span></div>
+                {% endfor %}
+                {% for lista in listas_seguimiento %}
+                <div class="fw-semibold mt-3 mb-1">{{ lista.nombre }}</div>
+                <div class="table-responsive">
+                    <table class="table table-dark-custom table-sm mb-0">
+                        <thead><tr>{% for c in lista.columnas %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+                        <tbody>{% for fila in lista.filas %}<tr>{% for v in fila %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+                    </table>
+                </div>
+                {% endfor %}
+                <details class="mt-3"><summary class="text-muted-custom">Ver JSON recibido</summary><pre class="small mt-2 mb-0" style="white-space:pre-wrap;">{{ seguimiento_json }}</pre></details>
+                <div class="form-text">Datos obtenidos con <code>GET /api/v1/orders/&lt;código&gt;/</code>.</div>
+                {% else %}
+                <p class="text-muted-custom mb-0">Ingrese el código que entrega MICRO-STORE al crear un pedido.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Pedidos de esta sesión ---------------- #}
+    <div class="col-lg-5">
+        <div class="card-dark h-100">
+            <div class="card-header"><i class="fas fa-receipt me-2" style="color:var(--info);"></i>Pedidos creados en esta sesión</div>
+            <div class="table-responsive">
+                <table class="table table-dark-custom table-hover mb-0">
+                    <thead><tr><th>Fecha</th><th>Código</th><th class="text-end">Unidades</th></tr></thead>
+                    <tbody>
+                    {% for p in pedidos %}
+                    <tr>
+                        <td>{{ p.fecha }}</td>
+                        <td>{% if p.codigo %}<a href="?codigo={{ p.codigo|urlencode }}"><code>{{ p.codigo }}</code></a>{% else %}—{% endif %}</td>
+                        <td class="text-end">{{ p.unidades }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted-custom py-4">Aún no hay pedidos.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

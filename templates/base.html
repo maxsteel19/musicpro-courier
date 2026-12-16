@@ -39,7 +39,8 @@
 
         {% if es_admin %}
         <div class="app-nav-section">Integración</div>
-        <a href="{% url 'courier:integracion_tarjeta' %}" class="{% if url == 'integracion_tarjeta' %}active{% endif %}"><i class="fas fa-credit-card"></i> Tarjeta (BeatPay)</a>
+        <a href="{% url 'courier:integracion_proveedor' %}" class="{% if url == 'integracion_proveedor' %}active{% endif %}"><i class="fas fa-plug"></i> API publicada (v1)</a>
+        <a href="{% url 'courier:integracion_microstore' %}" class="{% if url == 'integracion_microstore' %}active{% endif %}"><i class="fas fa-store"></i> MICRO-STORE (profesor)</a>
         {% endif %}
 
         <div class="app-nav-section">Cuenta</div>

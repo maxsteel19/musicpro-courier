@@ -1,5 +1,5 @@
 """API de integración /api/v1/: servicios que Music Pro Courier publica para
-otros sistemas (rol Proveedor). El cliente principal es Tarjeta (BeatPay Virtual).
+otros sistemas (rol Proveedor), por ejemplo el sistema del profesor u otro proyecto.
 
 Todos exigen JWT Bearer de un usuario del grupo ``sistemas_externos``.
 """
@@ -60,7 +60,7 @@ class CobrosPendientesView(APIView):
 class PagosServicioView(APIView):
     """``POST /api/v1/pagos-servicio/``
 
-    Tarjeta informa que pagó un envío. Se valida que el envío exista, esté
+    Un sistema externo informa que pagó un envío. Se valida que el envío exista, esté
     entregado, no tenga un pago previo y que el monto sea exactamente su costo.
     """
 

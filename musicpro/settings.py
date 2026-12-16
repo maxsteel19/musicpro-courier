@@ -289,14 +289,11 @@ CORS_ALLOWED_ORIGINS = [
 CORS_URLS_REGEX = r'^/api/.*$'
 
 # ---------------------------------------------------------------------------
-# Integración /api/v1/ con el sistema Tarjeta (BeatPay Virtual) del compañero.
-# El día de la prueba solo se cambia la IP en el archivo .env.
+# Integración /api/v1/ con MICRO-STORE (API del profesor, sin autenticación).
+# Courier actúa como Cliente: consulta productos y crea/sigue pedidos.
 # ---------------------------------------------------------------------------
-TARJETA_API_URL = os.environ.get('TARJETA_API_URL', '').rstrip('/')
-TARJETA_API_LOGIN_PATH = os.environ.get('TARJETA_API_LOGIN_PATH', '/api/v0/auth/login/')
-TARJETA_API_USUARIO = os.environ.get('TARJETA_API_USUARIO', '')
-TARJETA_API_CLAVE = os.environ.get('TARJETA_API_CLAVE', '')
-TARJETA_API_TIMEOUT = int(os.environ.get('TARJETA_API_TIMEOUT', 5))
+MICROSTORE_API_URL = os.environ.get('MICROSTORE_API_URL', '').rstrip('/')
+MICROSTORE_API_TIMEOUT = int(os.environ.get('MICROSTORE_API_TIMEOUT', 5))
 
 # Grupo de Django al que pertenecen los usuarios de servicio de otros sistemas.
 GRUPO_SISTEMAS_EXTERNOS = 'sistemas_externos'

@@ -70,7 +70,7 @@ class EnvioViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         envio = self.get_object()
         if envio.pagado:
-            return Response({'detail': 'El envío ya fue pagado por Tarjeta y no se puede eliminar.',
+            return Response({'detail': 'El envío ya fue pagado por un sistema externo y no se puede eliminar.',
                              'codigo': 'envio_pagado'}, status=status.HTTP_409_CONFLICT)
         registrar(request, 'eliminar', objeto=envio,
                   descripcion=f'Envío {envio.numero_envio} eliminado vía API v0.')

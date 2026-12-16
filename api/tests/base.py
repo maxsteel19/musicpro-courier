@@ -12,8 +12,8 @@ class PruebaAPI(PruebaBase):
     def setUpTestData(cls):
         super().setUpTestData()
         grupo, _ = Group.objects.get_or_create(name=settings.GRUPO_SISTEMAS_EXTERNOS)
-        cls.sistema_tarjeta = Usuario.objects.create_user('tarjeta_beatpay', 'api@beatpay.cl', CLAVE)
-        cls.sistema_tarjeta.groups.add(grupo)
+        cls.sistema_externo = Usuario.objects.create_user('sistema_externo', 'api@sistema-externo.cl', CLAVE)
+        cls.sistema_externo.groups.add(grupo)
 
     def setUp(self):
         cache.clear()  # reinicia el límite de intentos de login entre pruebas
