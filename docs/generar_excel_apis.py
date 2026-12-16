@@ -2,7 +2,10 @@
 
 Uso:  python docs/generar_excel_apis.py
 Los ejemplos JSON son respuestas reales obtenidas del proyecto con datos de prueba.
+La URL de MICRO-STORE se toma de MICROSTORE_API_URL (variable de entorno o archivo .env),
+la misma que usa el sistema: así no queda una IP fija escrita en el código.
 """
+import os
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -27,9 +30,27 @@ GET_COBROS_V1 = 'GET /api/v1/cobros-pendientes/'
 POST_PAGOS_V1 = 'POST /api/v1/pagos-servicio/'
 HERRAMIENTA_IA = 'Claude Code'
 
+OK_200_404 = '200 OK / 404'
+EN_VIVO = 'OK (en vivo)'
+CLIENTE_MS = 'Cliente MICRO-STORE'
+
+
+def variable_env(nombre):
+    """Valor de una variable de entorno o, si no está definida, del archivo .env del proyecto."""
+    if os.environ.get(nombre):
+        return os.environ[nombre].strip()
+    archivo = Path(__file__).resolve().parent.parent / '.env'
+    if archivo.exists():
+        for linea in archivo.read_text(encoding='utf-8').splitlines():
+            clave, _, valor = linea.partition('=')
+            if clave.strip() == nombre:
+                return valor.strip().strip('"').strip("'")
+    return ''
+
+
 # Integración con MICRO-STORE (servidor del profesor, API abierta sin JWT).
 MICROSTORE = 'MICRO-STORE (profesor) — Backend Django'
-URL_MICROSTORE = 'http://10.38.1.41:5001'
+URL_MICROSTORE = variable_env('MICROSTORE_API_URL').rstrip('/') or '<MICROSTORE_API_URL del .env>'
 SIN_AUTH_MS = 'Sin autenticación (API abierta del profesor)'
 CODIGO_MS = '2c032102-e232-4f97-887c-41b227d63ed2'
 POST_PEDIDOS_MS = 'POST /api/v1/orders/'
@@ -95,7 +116,7 @@ def main():
          OK_200, 'Envio.objects.select_related(...).filter(...) con Django ORM; React muestra la tabla.'),
         (3, 'GET', '/api/v0/envios/300/', 'Consultar un envío por ID', 'ID de ruta: 300', JWT,
          '{"id":300,"numero_envio":"ENV-2026-0300","paquete":12,"paquete_descripcion":"Teclado Yamaha PSR-SX900","viaje_codigo":"VJ-0640","estado":"entregado","progreso":100,"costo":15340,"pagado":false,"creado_por":null}',
-         '200 OK / 404', 'Detalle del envío en React.'),
+         OK_200_404, 'Detalle del envío en React.'),
         (4, 'POST', '/api/v0/envios/', 'Crear envío',
          '{"numero_envio":"ENV-REACT-001","sucursal_origen":1,"sucursal_destino":2,"paquete":5,"prioridad":"alta"}', JWT,
          '{"id":301,"numero_envio":"ENV-REACT-001","estado":"pendiente","prioridad":"alta","costo":10190,"pagado":false,"creado_por":"operador",…}',
@@ -156,7 +177,7 @@ def main():
          '201 Created / 400 / 404 / 409', 'Crea PagoServicio. Valida monto = costo, envío entregado, sin pago previo e ID de transferencia único. Se ve en la pantalla "API publicada (v1)".'),
         (4, 'GET', '/api/v1/envios/99/seguimiento/', 'Entregar el seguimiento de un envío', 'ID de ruta: 99', JWT,
          '{"envio_id":99,"numero_envio":"ENV-2026-0099","estado":"entregado","progreso":100,"origen":"Music Pro - Sede Principal","destino":"Music Pro - Sucursal La Serena","viaje":{"codigo":"VJ-0152","estado":"finalizado","vehiculo":"PWRF-77","conductor":"Celeste Gómez Olivares"},"incidencias":[],"costo":44200,"pagado":true,"id_transferencia":"45"}',
-         '200 OK / 404', 'Une envío, viaje, vehículo, conductor, incidencias y pago con el ORM.'),
+         OK_200_404, 'Une envío, viaje, vehículo, conductor, incidencias y pago con el ORM.'),
         (5, 'GET', '/api/v1/tarifas/?peso=5&prioridad=alta', 'Consultar el costo estimado de un envío', 'peso (kg) y prioridad (baja|media|alta|urgente)', JWT,
          '{"peso_kg":5.0,"prioridad":"alta","tarifa_base":4990,"valor_por_kg":700,"recargo_porcentaje":20,"total":10190,"moneda":"CLP"}',
          '200 OK / 400', 'Misma fórmula con la que se calcula Envio.costo (courier/tarifas.py).'),
@@ -181,7 +202,7 @@ def main():
          'código de seguimiento, lo registra en la bitácora de auditoría y abre su seguimiento.',
          'Funcional (pedido real creado el 14-12-2026)'),
         (3, 'GET', f'/api/v1/orders/{CODIGO_MS}/', 'Consultar el estado de un pedido por su código de seguimiento',
-         f'Código de ruta: {CODIGO_MS}', SIN_AUTH_MS, JSON_PEDIDO_MS, '200 OK / 404',
+         f'Código de ruta: {CODIGO_MS}', SIN_AUTH_MS, JSON_PEDIDO_MS, OK_200_404,
          'ClienteMicroStore.seguimiento(): la tarjeta "Seguimiento de pedido" muestra estado, productos y total.',
          'Funcional (pedido real → 200; código inexistente → 404)'),
     ]
@@ -201,21 +222,21 @@ def main():
         ('I06', 'Proveedor', 'Monto incorrecto', POST_PAGOS_V1, '400', 'Indica el monto exacto', 'OK', 'test_pago_con_monto_distinto_400'),
         ('I07', 'Proveedor', 'Seguimiento', 'GET /api/v1/envios/{id}/seguimiento/', '200 / 404', 'Estado, viaje e incidencias', 'OK', 'test_seguimiento'),
         ('I08', 'Proveedor', 'Tarifa', 'GET /api/v1/tarifas/', '200 / 400', 'Costo estimado', 'OK', 'test_tarifas'),
-        ('M01', 'Cliente MICRO-STORE', 'Catálogo', 'GET /api/v1/products/', '200', 'La pantalla muestra los 30 productos', 'OK (en vivo)',
+        ('M01', CLIENTE_MS, 'Catálogo', 'GET /api/v1/products/', '200', 'La pantalla muestra los 30 productos', EN_VIVO,
          f'Servidor del profesor {URL_MICROSTORE} · test_productos_sin_credenciales_y_precio_entero'),
-        ('M02', 'Cliente MICRO-STORE', 'Crear pedido', POST_PEDIDOS_MS, '201', 'Mensaje con el código de seguimiento', 'OK (en vivo)',
+        ('M02', CLIENTE_MS, 'Crear pedido', POST_PEDIDOS_MS, '201', 'Mensaje con el código de seguimiento', EN_VIVO,
          f'Pedido {CODIGO_MS} (3 × Samsung Galaxy S24, total 495000 CLP) · test_crear_pedido_redirige_al_seguimiento'),
-        ('M03', 'Cliente MICRO-STORE', 'Pedido sin cantidades', POST_PEDIDOS_MS, '— (no se envía)',
+        ('M03', CLIENTE_MS, 'Pedido sin cantidades', POST_PEDIDOS_MS, '— (no se envía)',
          'Mensaje "Indique la cantidad de al menos un producto"', 'OK',
          'test_pedido_sin_cantidades_no_llama_al_servidor · test_crear_pedido_valida_antes_de_llamar'),
-        ('M04', 'Cliente MICRO-STORE', 'Producto inexistente', POST_PEDIDOS_MS, '404',
-         'Mensaje de MICRO-STORE: "Product 999999 was not found."', 'OK (en vivo)',
+        ('M04', CLIENTE_MS, 'Producto inexistente', POST_PEDIDOS_MS, '404',
+         'Mensaje de MICRO-STORE: "Product 999999 was not found."', EN_VIVO,
          'Respuesta verificada contra el servidor del profesor · test_rechazo_muestra_detail'),
-        ('M05', 'Cliente MICRO-STORE', 'Seguimiento de pedido real', 'GET /api/v1/orders/{código}/', '200',
-         'Estado "Preparing", productos y total', 'OK (en vivo)', f'Pedido {CODIGO_MS} · test_seguimiento'),
-        ('M06', 'Cliente MICRO-STORE', 'Código inexistente', 'GET /api/v1/orders/{código}/', '404',
-         'Mensaje "Tracking code not found."', 'OK (en vivo)', 'test_seguimiento_no_encontrado'),
-        ('M07', 'Cliente MICRO-STORE', 'Servidor del profesor apagado', 'cualquiera', '— (502/504)',
+        ('M05', CLIENTE_MS, 'Seguimiento de pedido real', 'GET /api/v1/orders/{código}/', '200',
+         'Estado "Preparing", productos y total', EN_VIVO, f'Pedido {CODIGO_MS} · test_seguimiento'),
+        ('M06', CLIENTE_MS, 'Código inexistente', 'GET /api/v1/orders/{código}/', '404',
+         'Mensaje "Tracking code not found."', EN_VIVO, 'test_seguimiento_no_encontrado'),
+        ('M07', CLIENTE_MS, 'Servidor del profesor apagado', 'cualquiera', '— (502/504)',
          'Mensaje con la IP configurada, sin caerse', 'OK', 'test_servidor_apagado · test_servidor_del_profesor_apagado'),
     ]
     hoja(libro, 'Pruebas v1', 'Integración entre sistemas. I01–I08: servicios que publica Courier (pruebas automáticas). '

@@ -116,7 +116,7 @@ La guía completa para el PC de la universidad (instalación, red, firewall, ord
 |---|---|
 | Backend Django (API v0 y v1) | `api/`, `courier/` |
 | Frontend React | `frontend/` |
-| Excel de endpoints, pruebas, configuración de red y uso de IA | `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx` (se regenera con `python docs/generar_excel_apis.py`) |
+| Excel de endpoints, pruebas, configuración de red y uso de IA | `docs/E4_Documentacion_APIs_MusicPro_Courier.xlsx` (se regenera con `python docs/generar_excel_apis.py`; toma la URL de MICRO-STORE de `MICROSTORE_API_URL` en el `.env`) |
 | Capturas de los flujos | `docs/evidencias/` |
 | Pruebas HTTP para EchoAPI | `docs/pruebas_api.http` |
 
